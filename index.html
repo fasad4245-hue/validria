@@ -103,6 +103,13 @@
     .player-glow {
       box-shadow: 0 0 42px rgba(245, 163, 199, 0.16), 0 16px 40px rgba(0, 0, 0, 0.65);
     }
+    #vibixPlayerWrap ins,
+    #vibixPlayerWrap iframe {
+      width: 100% !important;
+      height: 100% !important;
+      display: block;
+      border: 0;
+    }
     /* Горизонтальные ленты с мягким затуханием по краям */
     .rail-scroll {
       scrollbar-width: none;
@@ -615,7 +622,7 @@
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
             <h1 id="watchTitle" class="text-xl sm:text-3xl font-black text-white">Загрузка...</h1>
-            <div id="watchSubMeta" class="text-xs text-zinc-400 mt-1"></div>
+            <div id="watchSubMeta" class="inline-block empty:hidden text-xs font-medium text-zinc-200 bg-[#18181D]/90 border border-white/10 px-3 py-1 rounded-full mt-1.5"></div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" id="tabPlayerLibria" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#F5A3C7] text-[#0E0E11] transition-all">
@@ -1091,10 +1098,12 @@
       var VIBIX_EXACT_KP_ENTRIES = [
         ['токийский гуль', '840039'],
         ['tokyo ghoul', '840039'],
-        ['наруто ураганные хроники', '401152'],
-        ['naruto shippuden', '401152'],
-        ['наруто', '229098'],
-        ['naruto', '229098'],
+        ['наруто: ураганные хроники', '408597'],
+        ['наруто ураганные хроники', '408597'],
+        ['naruto: shippuden', '408597'],
+        ['naruto shippuden', '408597'],
+        ['наруто', '408596'],
+        ['naruto', '408596'],
         ['блич', '258621'],
         ['bleach', '258621'],
         ['тетрадь смерти', '258044'],
@@ -2506,7 +2515,8 @@
         ins.setAttribute('data-color1', '#F5A3C7');
         ins.setAttribute('data-design', '1');
         ins.setAttribute('data-poster', 'true');
-        ins.style.cssText = 'display:block; width:100%; height:100%;';
+        ins.setAttribute('data-height', '100%');
+        ins.style.cssText = 'width: 100%; height: 100%; display: block;';
         wrap.appendChild(ins);
         if (diag) {
           diag.textContent = 'Тип: kp | ID: ' + kpId;
