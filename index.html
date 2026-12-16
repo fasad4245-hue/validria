@@ -1,0 +1,3833 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Валидрия — уютный аниме-кинозал и манга</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <script src="https://graphicslab.io/sdk/v2/rendex-sdk.min.js" async></script>
+  <script src="https://alt.graphicslab.io/sdk/v2/rendex-sdk.min.js" async></script>
+  <style>
+    :root {
+      --bg-main: #0E0E11;
+      --bg-card: #18181D;
+      --accent: #F5A3C7;
+      --accent-dark: #D979A6;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    html {
+      scroll-behavior: smooth;
+      background-color: #0E0E11;
+      color: #F4F4F6;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 12% 0%, rgba(245, 163, 199, 0.11), transparent 36%),
+                  radial-gradient(circle at 88% 12%, rgba(245, 163, 199, 0.08), transparent 34%),
+                  #0E0E11;
+      overflow-x: hidden;
+    }
+    /* Фирменный тонкий розовый скроллбар */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0E0E11;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #F5A3C7, #B85D89);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #F5A3C7;
+    }
+    /* Стеклянная шапка */
+    .glass-header {
+      background: rgba(14, 14, 17, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(245, 163, 199, 0.14);
+    }
+    .brand-badge {
+      background: linear-gradient(135deg, #FFD0E5 0%, #F5A3C7 55%, #DF7DAE 100%);
+      box-shadow: 0 0 22px rgba(245, 163, 199, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    }
+    .logo-glow {
+      text-shadow: 0 0 18px rgba(245, 163, 199, 0.25);
+    }
+    .premium-panel {
+      background: linear-gradient(180deg, rgba(28, 28, 35, 0.92), rgba(20, 20, 25, 0.96));
+      border: 1px solid rgba(245, 163, 199, 0.16);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+    .premium-card {
+      background: linear-gradient(180deg, #1B1B22 0%, #15151A 100%);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 26px rgba(0, 0, 0, 0.38);
+      transition: transform 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+    }
+    .premium-card:hover {
+      border-color: rgba(245, 163, 199, 0.52);
+      box-shadow: 0 16px 34px rgba(0, 0, 0, 0.52), 0 0 22px rgba(245, 163, 199, 0.18);
+    }
+    /* Кинематографический Hero-баннер */
+    .hero-banner {
+      min-height: 320px;
+      border-radius: 24px;
+      border: 1px solid rgba(245, 163, 199, 0.24);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 24px 56px rgba(0, 0, 0, 0.58), 0 0 42px rgba(245, 163, 199, 0.11);
+    }
+    .hero-backdrop {
+      position: absolute;
+      inset: -14px;
+      background-size: cover;
+      background-position: center;
+      filter: blur(8px) brightness(0.45);
+      transform: scale(1.04);
+      pointer-events: none;
+      transition: background-image 0.45s ease;
+    }
+    .hero-gradient {
+      background: linear-gradient(90deg, #0E0E11 20%, rgba(14, 14, 17, 0.65) 65%, transparent 100%);
+    }
+    .player-glow {
+      box-shadow: 0 0 42px rgba(245, 163, 199, 0.16), 0 16px 40px rgba(0, 0, 0, 0.65);
+    }
+    /* Горизонтальные ленты с мягким затуханием по краям */
+    .rail-scroll {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+      mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+      padding-left: 12px;
+      padding-right: 12px;
+    }
+    .rail-scroll::-webkit-scrollbar {
+      display: none;
+    }
+    .rail-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 15;
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      background: rgba(14, 14, 17, 0.88);
+      border: 1px solid rgba(245, 163, 199, 0.55);
+      color: #F5A3C7;
+      font-size: 22px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6), 0 0 14px rgba(245, 163, 199, 0.28);
+      transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
+    }
+    .rail-arrow:hover {
+      background: #F5A3C7;
+      color: #0E0E11;
+      transform: translateY(-50%) scale(1.08);
+    }
+    /* Веерные карточки жанров */
+    .genre-fan-card {
+      position: relative;
+      height: 168px;
+      border-radius: 20px;
+      overflow: hidden;
+      background: linear-gradient(160deg, #1E1A24 0%, #141419 100%);
+      border: 1px solid rgba(245, 163, 199, 0.16);
+      cursor: pointer;
+      transition: transform 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+    }
+    .genre-fan-card:hover,
+    .genre-fan-card:active {
+      border-color: #F5A3C7;
+      transform: translateY(-4px);
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55), 0 0 28px rgba(245, 163, 199, 0.42), inset 0 0 16px rgba(245, 163, 199, 0.16);
+    }
+    .genre-fan-stage {
+      position: absolute;
+      inset: 14px 0 30px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .fan-poster {
+      position: absolute;
+      width: 68px;
+      height: 100px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.58);
+      transform-origin: bottom center;
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease, box-shadow 0.3s ease;
+    }
+    .fan-left {
+      transform: translateX(-28px) translateY(5px) rotate(-6deg);
+      z-index: 1;
+      filter: brightness(0.84);
+    }
+    .fan-center {
+      transform: translateY(-2px) rotate(0deg);
+      z-index: 3;
+    }
+    .fan-right {
+      transform: translateX(28px) translateY(5px) rotate(6deg);
+      z-index: 2;
+      filter: brightness(0.84);
+    }
+    .genre-fan-card:hover .fan-left,
+    .genre-fan-card:active .fan-left {
+      transform: translateX(-46px) translateY(6px) rotate(-14deg) scale(1.06);
+      filter: brightness(1);
+    }
+    .genre-fan-card:hover .fan-center,
+    .genre-fan-card:active .fan-center {
+      transform: translateY(-7px) scale(1.06);
+      box-shadow: 0 14px 28px rgba(245, 163, 199, 0.28);
+    }
+    .genre-fan-card:hover .fan-right,
+    .genre-fan-card:active .fan-right {
+      transform: translateX(46px) translateY(6px) rotate(14deg) scale(1.06);
+      filter: brightness(1);
+    }
+    .genre-fan-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(14, 14, 17, 0.08) 0%, rgba(14, 14, 17, 0.45) 55%, rgba(14, 14, 17, 0.94) 100%);
+      z-index: 4;
+      pointer-events: none;
+    }
+    /* Превью-оверлей на карточке при наведении */
+    .anime-card-preview {
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.24s ease, transform 0.24s ease;
+      background: linear-gradient(180deg, rgba(14, 14, 17, 0.15) 0%, rgba(14, 14, 17, 0.88) 52%, rgba(14, 14, 17, 0.97) 100%);
+    }
+    .anime-card:hover .anime-card-preview {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    @keyframes onlinePulseGlow {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.65), 0 0 10px rgba(245, 163, 199, 0.55); }
+      50% { transform: scale(1.18); box-shadow: 0 0 0 6px rgba(52, 211, 153, 0), 0 0 14px rgba(245, 163, 199, 0.85); }
+    }
+    .online-pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: radial-gradient(circle, #6EE7B7 0%, #10B981 65%, #F5A3C7 100%);
+      animation: onlinePulseGlow 2.2s infinite ease-in-out;
+      flex-shrink: 0;
+    }
+    @keyframes floatReactionUp {
+      0% { opacity: 0; transform: translateY(16px) scale(0.75) rotate(-6deg); }
+      14% { opacity: 1; transform: translateY(-18px) scale(1.12) rotate(4deg); }
+      75% { opacity: 0.96; transform: translateY(-200px) scale(1) rotate(-4deg); }
+      100% { opacity: 0; transform: translateY(-290px) scale(0.88) rotate(6deg); }
+    }
+    .floating-reaction-item {
+      position: absolute;
+      bottom: 18px;
+      pointer-events: none;
+      animation: floatReactionUp 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.72));
+      will-change: transform, opacity;
+    }
+    .wp-chat-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .wp-chat-scroll::-webkit-scrollbar-thumb {
+      background: rgba(245, 163, 199, 0.55);
+      border-radius: 999px;
+    }
+    /* Неоновые рамки аватарок */
+    .avatar-frame {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 16px;
+      flex-shrink: 0;
+    }
+    .frame-none {
+      border: 2px solid rgba(245, 163, 199, 0.45);
+      background: rgba(245, 163, 199, 0.14);
+    }
+    .frame-pink_neon {
+      border: 2px solid #F5A3C7;
+      background: radial-gradient(circle, rgba(245, 163, 199, 0.3), rgba(24, 24, 29, 0.9));
+      box-shadow: 0 0 14px rgba(245, 163, 199, 0.75), inset 0 0 10px rgba(245, 163, 199, 0.45);
+    }
+    .frame-gold_crown {
+      border: 2px solid #FBBF24;
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.28), rgba(24, 24, 29, 0.92));
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.65), inset 0 0 10px rgba(251, 191, 36, 0.35);
+    }
+    .frame-gold_crown::after {
+      content: '👑';
+      position: absolute;
+      top: -11px;
+      right: -7px;
+      font-size: 13px;
+      transform: rotate(14deg);
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
+    }
+    .frame-cyber_violet {
+      border: 2px solid #C084FC;
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.32), rgba(245, 163, 199, 0.22));
+      box-shadow: 0 0 16px rgba(192, 132, 252, 0.72), inset 0 0 10px rgba(168, 85, 247, 0.4);
+    }
+    .frame-ice_crystal {
+      border: 2px solid #67E8F9;
+      background: radial-gradient(circle, rgba(103, 232, 249, 0.28), rgba(14, 14, 17, 0.92));
+      box-shadow: 0 0 16px rgba(103, 232, 249, 0.7), inset 0 0 10px rgba(103, 232, 249, 0.38);
+    }
+    .timecode-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      margin: 0 2px;
+      border-radius: 8px;
+      background: rgba(245, 163, 199, 0.18);
+      border: 1px solid rgba(245, 163, 199, 0.48);
+      color: #F5A3C7;
+      font-weight: 700;
+      font-size: 11px;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .timecode-chip:hover {
+      background: #F5A3C7;
+      color: #0E0E11;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeUp 0.35s ease both;
+    }
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 40;
+    }
+  </style>
+</head>
+<body class="text-zinc-100 antialiased selection:bg-[#F5A3C7] selection:text-[#0E0E11]">
+  <!-- Реалистичный снег на canvas -->
+  <canvas id="snowCanvas" aria-hidden="true"></canvas>
+
+  <!-- Всплывающий тост -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-[120] hidden max-w-xs px-4 py-3 rounded-2xl bg-[#18181D]/95 border border-[#F5A3C7]/55 text-xs font-semibold text-white shadow-2xl"></div>
+
+  <!-- Стеклянная шапка -->
+  <header class="glass-header sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Фирменный логотип: розовый квадрат В с новогодней шапочкой Санты + АЛИДРИЯ + онлайн -->
+      <div class="flex items-center gap-2.5">
+        <button type="button" id="brandLogoBtn" class="flex items-center gap-1.5 group text-left focus:outline-none pl-1">
+          <div class="relative flex items-center justify-center w-10 h-10 rounded-xl brand-badge transition-transform duration-300 group-hover:scale-105">
+            <svg viewBox="0 0 36 28" class="w-7 h-6 absolute -top-3 -left-2.5 -rotate-12 drop-shadow-[0_3px_6px_rgba(0,0,0,0.55)] pointer-events-none" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M5 20C7 10 17 4 28 8C25 11 23 15 23 20H5Z" fill="#E11D48"/>
+              <path d="M22 7C26 6 30 9 31 12" stroke="#E11D48" stroke-width="3.5" stroke-linecap="round"/>
+              <rect x="3" y="18.5" width="21.5" height="5" rx="2.5" fill="#FFFFFF"/>
+              <circle cx="31.5" cy="12.5" r="3.4" fill="#FFFFFF"/>
+            </svg>
+            <span class="text-[#0E0E11] font-black text-2xl leading-none select-none">В</span>
+          </div>
+          <div class="flex flex-col leading-none">
+            <span class="text-lg sm:text-xl font-black tracking-wide text-white logo-glow group-hover:text-[#F5A3C7] transition-colors">
+              АЛИДРИЯ
+            </span>
+            <span class="text-[9.5px] uppercase tracking-[0.22em] text-[#F5A3C7]/85 mt-0.5">уютный кинозал</span>
+          </div>
+        </button>
+
+        <!-- Живой счётчик онлайна в шапке -->
+        <div id="liveOnlineBadge" class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#18181D]/90 border border-[#F5A3C7]/28 shadow-[0_0_16px_rgba(245,163,199,0.14)]">
+          <span class="online-pulse-dot"></span>
+          <span id="liveOnlineText" class="text-[11px] font-semibold text-zinc-200 whitespace-nowrap">В кинозале: 84 зрителя</span>
+        </div>
+      </div>
+
+      <!-- Переключатель Аниме / Манга -->
+      <div class="flex items-center bg-[#18181D] border border-white/10 rounded-full p-1">
+        <button type="button" id="modeAnimeBtn" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#F5A3C7] text-[#0E0E11] transition-all">Аниме</button>
+        <button type="button" id="modeMangaBtn" class="px-3.5 py-1.5 rounded-full text-xs font-bold text-zinc-300 hover:text-white transition-all">Манга</button>
+      </div>
+
+      <!-- Поиск + Умный подборщик -->
+      <div class="flex items-center gap-2 flex-1 max-w-md min-w-[200px]">
+        <div class="relative flex-1">
+          <input id="globalSearchInput" type="search" placeholder="Поиск аниме (Наруто, Блич, Гуль)..." class="w-full bg-[#18181D] border border-white/10 focus:border-[#F5A3C7] rounded-full pl-4 pr-9 py-2 text-xs text-white placeholder-zinc-500 outline-none transition-all">
+          <span class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 text-xs pointer-events-none">🔍</span>
+        </div>
+        <button type="button" id="openPickerBtn" class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-gradient-to-r from-[#F5A3C7] to-[#DF7DAE] text-[#0E0E11] text-xs font-extrabold whitespace-nowrap shadow-[0_0_18px_rgba(245,163,199,0.35)] hover:brightness-110 transition-all">
+          🎲 Подобрать на вечер
+        </button>
+      </div>
+
+      <!-- Кнопки управления справа -->
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="openPickerMobileBtn" class="md:hidden px-2.5 py-2 rounded-xl bg-[#F5A3C7]/20 border border-[#F5A3C7]/45 text-[#F5A3C7] text-xs font-bold" title="Подобрать на вечер">🎲</button>
+        <button type="button" id="headerTicketsBtn" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-[#18181D] border border-[#F5A3C7]/35 hover:border-[#F5A3C7] text-xs font-extrabold text-[#F5A3C7] transition-all" title="Баланс билетиков и Магазин атмосферы">
+          🎟️ <span id="headerTicketsVal">120</span>
+        </button>
+        <button type="button" id="snowToggleBtn" class="px-2.5 py-2 rounded-xl bg-[#18181D] border border-white/10 hover:border-[#F5A3C7]/50 text-xs text-[#F5A3C7] transition-all" title="Атмосфера Вкл/Выкл">❄️</button>
+        <button type="button" id="tgHeaderBtn" class="hidden sm:inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[#18181D] border border-[#F5A3C7]/30 hover:border-[#F5A3C7] text-xs font-semibold text-[#F5A3C7] transition-all">✈️ @validria</button>
+        <button type="button" id="openProfileBtn" class="px-3.5 py-2 rounded-xl bg-[#18181D] border border-white/10 hover:border-[#F5A3C7] text-xs font-bold text-white transition-all">👤 Профиль</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Основной контент -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-6 space-y-10 relative z-10">
+
+    <!-- ==================== ГЛАВНАЯ СТРАНИЦА АНИМЕ ==================== -->
+    <section id="home-page" class="space-y-9 animate-fade-up">
+
+      <!-- Кинематографический Hero-баннер главного релиза недели -->
+      <div id="heroBannerSection" class="hero-banner relative overflow-hidden bg-[#18181D] md:h-[320px] flex items-stretch">
+        <div id="heroBackdrop" class="hero-backdrop" style="background-image:url('https://placehold.co/1200x400/18181D/F5A3C7?text=Validria');"></div>
+        <div class="absolute inset-0 hero-gradient pointer-events-none"></div>
+        <div class="absolute -top-24 -left-24 w-80 h-80 rounded-full bg-[#F5A3C7]/15 blur-3xl pointer-events-none"></div>
+        <div class="relative z-10 w-full p-5 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
+          <div class="flex-1 space-y-3.5 max-w-2xl">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-3 py-1 rounded-full bg-[#F5A3C7] text-[#0E0E11] text-[11px] font-black tracking-wide">🔥 ТОП НЕДЕЛИ</span>
+              <span id="heroMetaPill" class="px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold text-zinc-200">Загрузка...</span>
+            </div>
+            <h1 id="heroTitle" class="text-2xl sm:text-4xl font-black text-white leading-tight line-clamp-2">Загружаем главный релиз...</h1>
+            <p id="heroDescription" class="text-xs sm:text-sm text-zinc-300 line-clamp-3 leading-relaxed">Смотрите любимые аниме в 1080p с сохранением прогресса до секунды, совместным просмотром и встроенной мангой.</p>
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <button type="button" id="heroWatchBtn" class="px-6 py-3 rounded-2xl bg-gradient-to-r from-[#F5A3C7] to-[#DF7DAE] text-[#0E0E11] text-sm font-extrabold shadow-[0_0_24px_rgba(245,163,199,0.45)] hover:brightness-110 transition-all">
+                ▶ Смотреть сейчас
+              </button>
+              <button type="button" id="heroPickerBtn" class="px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-white transition-all">
+                🎲 Подобрать на вечер
+              </button>
+            </div>
+          </div>
+          <div class="hidden md:block w-44 h-64 rounded-2xl overflow-hidden border border-[#F5A3C7]/45 shadow-2xl flex-shrink-0 bg-[#121216]">
+            <img id="heroPosterImage" src="https://placehold.co/320x460/18181D/F5A3C7?text=Validria" alt="Постер" referrerpolicy="no-referrer" class="w-full h-full object-cover">
+          </div>
+        </div>
+      </div>
+
+      <!-- Продолжить просмотр -->
+      <div id="continueSection" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base sm:text-lg font-extrabold tracking-wide text-white flex items-center gap-2">
+            <span class="w-2 h-5 rounded-full bg-[#F5A3C7] inline-block shadow-[0_0_12px_rgba(245,163,199,0.7)]"></span>
+            ПРОДОЛЖИТЬ ПРОСМОТР
+          </h2>
+        </div>
+        <div class="relative">
+          <button type="button" id="continueLeftArrow" class="rail-arrow left-2" aria-label="Назад">‹</button>
+          <div id="continueTrack" class="rail-scroll flex gap-3.5 overflow-x-auto pb-2 scroll-smooth"></div>
+          <button type="button" id="continueRightArrow" class="rail-arrow right-2" aria-label="Вперёд">›</button>
+        </div>
+      </div>
+
+      <!-- Витрина открытых комнат Watch Party («Сейчас смотрят вместе») -->
+      <div id="liveRoomsSection" class="space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base sm:text-lg font-extrabold tracking-wide text-white flex items-center gap-2">
+            <span class="online-pulse-dot"></span>
+            СЕЙЧАС СМОТРЯТ ВМЕСТЕ
+            <span class="px-2.5 py-0.5 rounded-full bg-[#F5A3C7]/15 border border-[#F5A3C7]/35 text-[10px] font-bold text-[#F5A3C7]">WATCH PARTY LIVE</span>
+          </h2>
+          <span class="text-xs text-zinc-400">Открытые кинозалы с чатом и синхронизацией</span>
+        </div>
+        <div id="liveRoomsTrack" class="rail-scroll flex gap-3.5 overflow-x-auto pb-2 scroll-smooth">
+          <div class="text-sm text-zinc-400 py-6 px-2">Подключаем открытые кинозалы...</div>
+        </div>
+      </div>
+
+      <!-- Веерные карточки жанров -->
+      <div id="genresSection" class="space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base sm:text-lg font-extrabold tracking-wide text-white flex items-center gap-2">
+            <span class="w-2 h-5 rounded-full bg-[#F5A3C7] inline-block shadow-[0_0_12px_rgba(245,163,199,0.7)]"></span>
+            ЖАНРЫ
+          </h2>
+          <span class="text-xs text-zinc-400">Нажмите на жанр, чтобы открыть каталог</span>
+        </div>
+        <div id="genresFanGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3.5"></div>
+      </div>
+
+      <!-- Тематические подборки -->
+      <div id="collectionsSection" class="space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <h2 class="text-base sm:text-lg font-extrabold tracking-wide text-white flex items-center gap-2">
+            <span class="w-2 h-5 rounded-full bg-[#F5A3C7] inline-block shadow-[0_0_12px_rgba(245,163,199,0.7)]"></span>
+            ПОДБОРКИ
+          </h2>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-collection-tab="top" class="collection-tab-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[#F5A3C7] text-[#0E0E11] transition-all">⭐ Топ с высоким рейтингом</button>
+            <button type="button" data-collection-tab="new" class="collection-tab-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[#18181D] text-zinc-300 border border-white/10 hover:border-[#F5A3C7]/50 transition-all">✨ Новинки сезона</button>
+            <button type="button" data-collection-tab="short" class="collection-tab-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[#18181D] text-zinc-300 border border-white/10 hover:border-[#F5A3C7]/50 transition-all">⚡ Короткие на один вечер</button>
+          </div>
+        </div>
+        <div class="relative">
+          <button type="button" id="collectionsLeftArrow" class="rail-arrow left-2" aria-label="Назад">‹</button>
+          <div id="collectionsTrack" class="rail-scroll flex gap-3.5 overflow-x-auto pb-2 scroll-smooth"></div>
+          <button type="button" id="collectionsRightArrow" class="rail-arrow right-2" aria-label="Вперёд">›</button>
+        </div>
+      </div>
+
+      <!-- Календарь выхода серий (Расписание недели) -->
+      <div id="scheduleSection" class="premium-panel rounded-3xl p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-base sm:text-lg font-extrabold tracking-wide text-white flex items-center gap-2">
+            📅 РАСПИСАНИЕ ВЫХОДА СЕРИЙ
+          </h2>
+          <div id="scheduleDaysBar" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div id="scheduleGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5">
+          <div class="col-span-full text-sm text-zinc-400 py-4">Загружаем расписание недели...</div>
+        </div>
+      </div>
+
+      <!-- Полный каталог аниме с быстрыми фильтрами-капсулами -->
+      <div id="catalogSection" class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="catalogHeading" class="text-base sm:text-lg font-extrabold tracking-wide text-white flex items-center gap-2">
+            <span class="w-2 h-5 rounded-full bg-[#F5A3C7] inline-block shadow-[0_0_12px_rgba(245,163,199,0.7)]"></span>
+            КАТАЛОГ АНИМЕ
+          </h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="yearFilterSelect" class="bg-[#18181D] border border-white/10 focus:border-[#F5A3C7] rounded-xl px-3 py-1.5 text-xs text-zinc-200 outline-none">
+              <option value="">Любой год</option>
+              <option value="2026">2026</option>
+              <option value="2025">2025</option>
+              <option value="2024">2024</option>
+              <option value="2023">2023</option>
+              <option value="2022">2022</option>
+              <option value="2021">2021</option>
+              <option value="2020">2020</option>
+            </select>
+            <button type="button" id="resetFiltersBtn" class="hidden px-3 py-1.5 rounded-xl bg-white/10 hover:bg-[#F5A3C7]/20 text-xs font-semibold text-[#F5A3C7] transition-all">Сбросить фильтры ✕</button>
+          </div>
+        </div>
+        <div id="catalogCapsules" class="flex flex-wrap gap-1.5"></div>
+        <div id="animeCatalogGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4"></div>
+        <div class="text-center pt-2">
+          <button type="button" id="loadMoreBtn" class="px-7 py-3 rounded-2xl bg-[#18181D] border border-[#F5A3C7]/45 hover:bg-[#F5A3C7] hover:text-[#0E0E11] text-sm font-extrabold text-[#F5A3C7] transition-all">
+            Показать ещё аниме ✨
+          </button>
+        </div>
+      </div>
+
+      <!-- Живая лента событий: Пульс Валидрии -->
+      <div id="pulseSection" class="premium-panel rounded-3xl p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base sm:text-lg font-extrabold tracking-wide text-white flex items-center gap-2">
+            <span class="online-pulse-dot"></span>
+            ⚡ ПУЛЬС ВАЛИДРИИ
+          </h2>
+          <span class="text-xs text-zinc-400">Нажмите на ник зрителя, чтобы проверить совместимость вкусов</span>
+        </div>
+        <div id="pulseFeedList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== СТРАНИЦА ПРОСМОТРА АНИМЕ ==================== -->
+    <section id="watch-page" class="hidden space-y-6 animate-fade-up">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <button type="button" id="backToHomeBtn" class="px-4 py-2 rounded-xl bg-[#18181D] border border-white/10 hover:border-[#F5A3C7] text-xs font-bold text-zinc-200 transition-all">
+          ← Назад в каталог
+        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="watchStatusSelect" class="bg-[#18181D] border border-white/15 focus:border-[#F5A3C7] rounded-xl px-3 py-2 text-xs font-semibold text-white outline-none">
+            <option value="">+ В список</option>
+            <option value="watching">👀 Смотрю</option>
+            <option value="planned">📌 В планах</option>
+            <option value="completed">✅ Просмотрено</option>
+            <option value="dropped">💤 Брошено</option>
+          </select>
+          <button type="button" id="watchPartyOpenBtn" class="px-3.5 py-2 rounded-xl bg-[#F5A3C7]/15 border border-[#F5A3C7]/45 hover:bg-[#F5A3C7] hover:text-[#0E0E11] text-xs font-bold text-[#F5A3C7] transition-all">
+            🍿 Смотреть с друзьями
+          </button>
+          <button type="button" id="mangaBridgeBtn" class="px-3.5 py-2 rounded-xl bg-[#18181D] border border-white/15 hover:border-[#F5A3C7] text-xs font-bold text-zinc-100 transition-all">
+            📖 Мост в мангу
+          </button>
+        </div>
+      </div>
+
+      <!-- Заголовок и вкладки плееров -->
+      <div class="max-w-5xl mx-auto w-full space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <h1 id="watchTitle" class="text-xl sm:text-3xl font-black text-white">Загрузка...</h1>
+            <div id="watchSubMeta" class="text-xs text-zinc-400 mt-1"></div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="tabPlayerLibria" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#F5A3C7] text-[#0E0E11] transition-all">
+              Плеер 1 (AniLiberty)
+            </button>
+            <button type="button" id="tabPlayerVibix" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#18181D] text-zinc-300 border border-white/10 hover:border-[#F5A3C7] transition-all">
+              Плеер 2 (Vibix — Все озвучки)
+            </button>
+            <select id="qualitySelect" class="bg-[#18181D] border border-white/10 rounded-xl px-2.5 py-2 text-xs font-bold text-[#F5A3C7] outline-none">
+              <option value="hls_1080">1080p</option>
+              <option value="hls_720">720p</option>
+              <option value="hls_480">480p</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Широкоформатный плеер по центру -->
+        <div class="relative">
+          <!-- Слой летающих реакций поверх видеоплеера -->
+          <div id="floatingReactionsLayer" class="pointer-events-none absolute inset-0 overflow-hidden z-30 rounded-3xl"></div>
+
+          <!-- Плеер 1: AniLiberty -->
+          <div id="libriaPlayerWrap" class="relative aspect-video w-full rounded-3xl overflow-hidden bg-black border border-[#F5A3C7]/35 player-glow">
+            <video id="mainVideoPlayer" controls playsinline class="w-full h-full bg-black"></video>
+
+            <!-- Кнопка пропуска опенинга -->
+            <button type="button" id="skipOpeningBtn" class="hidden absolute bottom-16 right-4 z-20 px-4 py-2 rounded-xl bg-[#0E0E11]/90 border border-[#F5A3C7] text-[#F5A3C7] text-xs font-bold shadow-lg hover:bg-[#F5A3C7] hover:text-[#0E0E11] transition-all">
+              Пропустить опенинг ⏭
+            </button>
+
+            <!-- Всплывающий индикатор горячих клавиш -->
+            <div id="hotkeyIndicator" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 px-5 py-2.5 rounded-2xl bg-[#0E0E11]/85 border border-[#F5A3C7]/50 text-white text-sm font-bold pointer-events-none"></div>
+
+            <!-- Карточка автоперехода на следующую серию -->
+            <div id="autoNextOverlay" class="hidden absolute bottom-16 right-4 z-30 w-72 rounded-2xl bg-[#18181D]/95 border border-[#F5A3C7]/60 p-4 shadow-2xl space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span id="autoNextTitle" class="text-xs font-bold text-white">Следующая серия</span>
+                <span class="text-xs font-extrabold text-[#F5A3C7]"><span id="autoNextSec">5</span> с</span>
+              </div>
+              <div class="flex gap-2">
+                <button type="button" id="autoNextNowBtn" class="flex-1 py-2 rounded-xl bg-[#F5A3C7] text-[#0E0E11] text-xs font-bold">Смотреть сейчас</button>
+                <button type="button" id="autoNextCancelBtn" class="px-3 py-2 rounded-xl bg-white/10 text-zinc-200 text-xs font-semibold">Отмена</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Плеер 2: Vibix -->
+          <div id="vibixPlayerWrap" class="hidden relative aspect-video w-full min-h-[360px] rounded-3xl overflow-hidden bg-[#121216] border border-[#F5A3C7]/35 player-glow"></div>
+        </div>
+        <div id="vibixDiagLine" class="hidden text-center text-xs text-zinc-400"></div>
+        <div class="text-[11px] text-zinc-500 text-center">Горячие клавиши на ПК: Space — пауза, ← / → — ±10 сек, F — полный экран, M — звук</div>
+
+        <!-- Теги-эмоции под тайтлом -->
+        <div class="premium-panel rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+          <span class="text-xs font-bold text-zinc-300">Как вам этот тайтл?</span>
+          <div id="watchEmotionsBar" class="flex flex-wrap items-center gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Встроенная панель комнаты совместного просмотра (Watch Party + MQTT Чат + Стикеры) -->
+      <div id="watchPartyPanel" class="hidden max-w-5xl mx-auto w-full premium-panel rounded-3xl p-4 sm:p-5 space-y-3.5 border border-[#F5A3C7]/40">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <span id="wpStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+            <h2 class="text-sm font-extrabold text-white">🍿 Комната Watch Party</h2>
+            <span id="wpRoomBadge" class="px-2.5 py-0.5 rounded-full bg-[#F5A3C7]/15 text-[#F5A3C7] border border-[#F5A3C7]/35 text-[11px] font-bold"></span>
+            <span id="wpStatusText" class="text-xs text-zinc-400">Подключаемся...</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="wpReactionsToggleBtn" class="px-3 py-1.5 rounded-xl bg-[#0E0E11] border border-[#F5A3C7]/45 text-[11px] font-semibold text-[#F5A3C7] hover:bg-[#F5A3C7]/15 transition-all">
+              ✨ Реакции поверх видео: Вкл
+            </button>
+            <button type="button" id="wpCopyInlineBtn" class="px-3 py-1.5 rounded-xl bg-[#F5A3C7] text-[#0E0E11] text-xs font-bold hover:brightness-110 transition-all">
+              🔗 Скопировать ссылку
+            </button>
+            <button type="button" id="wpLeaveBtn" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-rose-500/25 text-xs text-zinc-200 transition-colors">
+              Выйти
+            </button>
+          </div>
+        </div>
+        <div id="wpChatMessages" class="wp-chat-scroll h-44 overflow-y-auto rounded-2xl bg-[#0E0E11]/90 border border-white/10 p-3 space-y-2 text-xs"></div>
+
+        <!-- Панель быстрых эмоций и мини-пак аниме-стикеров -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-wp-emoji="❤️" class="px-2.5 py-1.5 rounded-xl bg-[#0E0E11] border border-white/10 hover:border-[#F5A3C7] hover:scale-110 text-sm transition-all">❤️</button>
+            <button type="button" data-wp-emoji="😂" class="px-2.5 py-1.5 rounded-xl bg-[#0E0E11] border border-white/10 hover:border-[#F5A3C7] hover:scale-110 text-sm transition-all">😂</button>
+            <button type="button" data-wp-emoji="😱" class="px-2.5 py-1.5 rounded-xl bg-[#0E0E11] border border-white/10 hover:border-[#F5A3C7] hover:scale-110 text-sm transition-all">😱</button>
+            <button type="button" data-wp-emoji="🔥" class="px-2.5 py-1.5 rounded-xl bg-[#0E0E11] border border-white/10 hover:border-[#F5A3C7] hover:scale-110 text-sm transition-all">🔥</button>
+            <button type="button" data-wp-emoji="😭" class="px-2.5 py-1.5 rounded-xl bg-[#0E0E11] border border-white/10 hover:border-[#F5A3C7] hover:scale-110 text-sm transition-all">😭</button>
+            <button type="button" data-wp-emoji="🌸" class="px-2.5 py-1.5 rounded-xl bg-[#0E0E11] border border-white/10 hover:border-[#F5A3C7] hover:scale-110 text-sm transition-all">🌸</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-wp-sticker="✨ Сугой!" class="px-2.5 py-1 rounded-xl bg-[#F5A3C7]/14 border border-[#F5A3C7]/35 hover:bg-[#F5A3C7] hover:text-[#0E0E11] text-[11px] font-bold text-[#F5A3C7] transition-all">✨ Сугой!</button>
+            <button type="button" data-wp-sticker="🐱 Ня~" class="px-2.5 py-1 rounded-xl bg-[#F5A3C7]/14 border border-[#F5A3C7]/35 hover:bg-[#F5A3C7] hover:text-[#0E0E11] text-[11px] font-bold text-[#F5A3C7] transition-all">🐱 Ня~</button>
+            <button type="button" data-wp-sticker="⚡ Шок!" class="px-2.5 py-1 rounded-xl bg-[#F5A3C7]/14 border border-[#F5A3C7]/35 hover:bg-[#F5A3C7] hover:text-[#0E0E11] text-[11px] font-bold text-[#F5A3C7] transition-all">⚡ Шок!</button>
+            <button type="button" data-wp-sticker="💖 Топчик!" class="px-2.5 py-1 rounded-xl bg-[#F5A3C7]/14 border border-[#F5A3C7]/35 hover:bg-[#F5A3C7] hover:text-[#0E0E11] text-[11px] font-bold text-[#F5A3C7] transition-all">💖 Топчик!</button>
+            <button type="button" data-wp-sticker="😭 До слёз" class="px-2.5 py-1 rounded-xl bg-[#F5A3C7]/14 border border-[#F5A3C7]/35 hover:bg-[#F5A3C7] hover:text-[#0E0E11] text-[11px] font-bold text-[#F5A3C7] transition-all">😭 До слёз</button>
+          </div>
+        </div>
+
+        <form id="wpChatForm" class="flex gap-2">
+          <input id="wpChatInput" type="text" maxlength="260" placeholder="Напишите сообщение друзьям в чат комнаты..." class="flex-1 bg-[#0E0E11] border border-white/10 focus:border-[#F5A3C7] rounded-xl px-3.5 py-2 text-xs text-white placeholder-zinc-500 outline-none">
+          <button type="submit" class="px-4 py-2 rounded-xl bg-[#F5A3C7] text-[#0E0E11] font-bold text-xs hover:brightness-110 transition-all">Отправить</button>
+        </form>
+      </div>
+
+      <!-- Список серий и описание -->
+      <div class="max-w-5xl mx-auto w-full grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 premium-panel rounded-3xl p-5 space-y-3">
+          <h2 class="text-sm font-extrabold text-white">🎬 Серии (Плеер 1 AniLiberty)</h2>
+          <div id="episodesGrid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2 max-h-64 overflow-y-auto pr-1"></div>
+        </div>
+        <div class="premium-panel rounded-3xl p-5 space-y-3">
+          <h2 class="text-sm font-extrabold text-white">📝 О тайтле</h2>
+          <p id="watchDescription" class="text-xs text-zinc-300 leading-relaxed"></p>
+        </div>
+      </div>
+
+      <!-- Комментарии к серии с таймкодами -->
+      <div id="episodeCommentsSection" class="max-w-5xl mx-auto w-full premium-panel rounded-3xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="commentsHeading" class="text-sm font-extrabold text-white">💬 Обсуждение серии</h2>
+          <button type="button" id="attachTimecodeBtn" class="px-3 py-1.5 rounded-xl bg-[#F5A3C7]/15 border border-[#F5A3C7]/45 hover:bg-[#F5A3C7] hover:text-[#0E0E11] text-xs font-bold text-[#F5A3C7] transition-all">
+            ⏱ Прикрепить текущий таймкод
+          </button>
+        </div>
+        <form id="commentForm" class="flex flex-col sm:flex-row gap-2">
+          <input id="commentInput" type="text" maxlength="360" placeholder="Поделитесь впечатлениями о серии или вставьте таймкод [14:28]..." class="flex-1 bg-[#0E0E11] border border-white/10 focus:border-[#F5A3C7] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-500 outline-none">
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#F5A3C7] text-[#0E0E11] text-xs font-extrabold hover:brightness-110 transition-all">Отправить</button>
+        </form>
+        <div id="commentsList" class="space-y-2.5 max-h-72 overflow-y-auto pr-1"></div>
+      </div>
+    </section>
+
+    <!-- ==================== КАТАЛОГ МАНГИ ==================== -->
+    <section id="manga-page" class="hidden space-y-6 animate-fade-up">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-black text-white">📚 МАНГА НА РУССКОМ</h1>
+          <p id="mangaStatusSubtitle" class="text-xs text-zinc-400 mt-0.5">Популярная манга с встроенной читалкой</p>
+        </div>
+      </div>
+      <div id="mangaGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4"></div>
+    </section>
+
+    <!-- ==================== СТРАНИЦА МАНГИ И ГЛАВ ==================== -->
+    <section id="manga-detail-page" class="hidden space-y-6 animate-fade-up">
+      <button type="button" id="backToMangaBtn" class="px-4 py-2 rounded-xl bg-[#18181D] border border-white/10 hover:border-[#F5A3C7] text-xs font-bold text-zinc-200 transition-all">
+        ← Назад к каталогу манги
+      </button>
+      <div class="premium-panel rounded-3xl p-5 sm:p-6 flex flex-col md:flex-row gap-6">
+        <img id="mangaDetailCover" src="https://placehold.co/320x460/18181D/F5A3C7?text=Manga" alt="Обложка" referrerpolicy="no-referrer" class="w-44 h-64 object-cover rounded-2xl border border-[#F5A3C7]/35 flex-shrink-0 mx-auto md:mx-0">
+        <div class="flex-1 space-y-3">
+          <h1 id="mangaDetailTitle" class="text-2xl font-black text-white"></h1>
+          <div id="mangaDetailTags" class="flex flex-wrap gap-1.5"></div>
+          <p id="mangaDetailDesc" class="text-xs sm:text-sm text-zinc-300 leading-relaxed"></p>
+          <button type="button" id="mangaStartReadBtn" class="px-5 py-2.5 rounded-2xl bg-[#F5A3C7] text-[#0E0E11] text-xs font-extrabold hover:brightness-110 transition-all">
+            📖 Читать с первой главы
+          </button>
+        </div>
+      </div>
+      <div class="premium-panel rounded-3xl p-5 space-y-3">
+        <h2 class="text-sm font-extrabold text-white">📑 Главы на русском языке</h2>
+        <div id="mangaChaptersList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== ВСТРОЕННАЯ ЧИТАЛКА МАНГИ ==================== -->
+  <div id="manga-reader" class="hidden fixed inset-0 z-[95] bg-[#0B0B0E] flex flex-col">
+    <div class="sticky top-0 z-20 bg-[#141419]/95 backdrop-blur-md border-b border-[#F5A3C7]/25 px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <button type="button" id="readerCloseBtn" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-[#F5A3C7] hover:text-[#0E0E11] text-xs font-bold transition-all">✕ Закрыть</button>
+        <span id="readerTitle" class="text-xs sm:text-sm font-bold text-white truncate"></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" id="readerPrevBtn" class="px-3 py-1.5 rounded-xl bg-[#18181D] border border-white/10 text-xs font-bold text-zinc-200 hover:border-[#F5A3C7]">← Пред.</button>
+        <select id="readerChapterSelect" class="bg-[#18181D] border border-[#F5A3C7]/40 rounded-xl px-2.5 py-1.5 text-xs text-[#F5A3C7] outline-none max-w-[160px]"></select>
+        <button type="button" id="readerNextBtn" class="px-3 py-1.5 rounded-xl bg-[#F5A3C7] text-[#0E0E11] text-xs font-bold">След. →</button>
+      </div>
+    </div>
+    <div id="readerPagesContainer" class="flex-1 overflow-y-auto flex flex-col items-center bg-[#0B0B0E]"></div>
+    <div class="bg-[#141419]/95 border-t border-white/10 px-4 py-2 text-center text-xs text-zinc-400">
+      <span id="readerPageCounter">Загрузка страниц...</span>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛКА: УМНЫЙ ПОДБОРЩИК НА ВЕЧЕР ==================== -->
+  <div id="pickerModal" class="hidden fixed inset-0 z-[90] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="premium-panel w-full max-w-2xl rounded-3xl p-5 sm:p-6 space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-black text-white">🎲 Умный подборщик на вечер</h2>
+        <button type="button" id="closePickerBtn" class="w-8 h-8 rounded-full bg-white/10 hover:bg-[#F5A3C7] hover:text-[#0E0E11] text-sm font-bold">✕</button>
+      </div>
+      <div class="space-y-4">
+        <div class="space-y-2">
+          <div class="text-xs font-bold text-[#F5A3C7] uppercase">1. Настроение</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-pick-mood="action" class="pick-mood-btn px-3 py-2.5 rounded-xl bg-[#F5A3C7] text-[#0E0E11] text-xs font-bold">🔥 Драйв и экшен</button>
+            <button type="button" data-pick-mood="comedy" class="pick-mood-btn px-3 py-2.5 rounded-xl bg-[#18181D] border border-white/10 text-zinc-200 text-xs font-bold">😂 Посмеяться</button>
+            <button type="button" data-pick-mood="romance" class="pick-mood-btn px-3 py-2.5 rounded-xl bg-[#18181D] border border-white/10 text-zinc-200 text-xs font-bold">🌸 Романтика и уют</button>
+            <button type="button" data-pick-mood="drama" class="pick-mood-btn px-3 py-2.5 rounded-xl bg-[#18181D] border border-white/10 text-zinc-200 text-xs font-bold">💔 До слёз и драма</button>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="text-xs font-bold text-[#F5A3C7] uppercase">2. Формат</div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-pick-len="short" class="pick-len-btn px-3 py-2 rounded-xl bg-[#18181D] border border-white/10 text-zinc-200 text-xs font-bold">⚡ До 13 эп.</button>
+            <button type="button" data-pick-len="long" class="pick-len-btn px-3 py-2 rounded-xl bg-[#18181D] border border-white/10 text-zinc-200 text-xs font-bold">📺 24+ эп.</button>
+            <button type="button" data-pick-len="any" class="pick-len-btn px-3 py-2 rounded-xl bg-[#F5A3C7] text-[#0E0E11] text-xs font-bold">🎬 Любое</button>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="text-xs font-bold text-[#F5A3C7] uppercase">3. Рейтинг</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-pick-rate="hit" class="pick-rate-btn px-3 py-2 rounded-xl bg-[#F5A3C7] text-[#0E0E11] text-xs font-bold">⭐ Только хиты (8.0+)</button>
+            <button type="button" data-pick-rate="any" class="pick-rate-btn px-3 py-2 rounded-xl bg-[#18181D] border border-white/10 text-zinc-200 text-xs font-bold">✨ Любой</button>
+          </div>
+        </div>
+        <button type="button" id="runPickerBtn" class="w-full py-3 rounded-2xl bg-gradient-to-r from-[#F5A3C7] to-[#DF7DAE] text-[#0E0E11] text-sm font-black hover:brightness-110 transition-all">
+          ✨ Найти идеальное аниме
+        </button>
+      </div>
+      <div id="pickerResults" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛКА: ЛИЧНЫЙ КАБИНЕТ ==================== -->
+  <div id="profileModal" class="hidden fixed inset-0 z-[90] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="premium-panel w-full max-w-2xl rounded-3xl p-5 sm:p-6 space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <h2 class="text-lg font-black text-white">👤 Личный кабинет</h2>
+          <span class="px-3 py-1 rounded-full bg-[#F5A3C7]/18 border border-[#F5A3C7]/45 text-xs font-extrabold text-[#F5A3C7]">
+            🎟️ <span id="profileTicketsVal">120</span>
+          </span>
+        </div>
+        <button type="button" id="closeProfileBtn" class="w-8 h-8 rounded-full bg-white/10 hover:bg-[#F5A3C7] hover:text-[#0E0E11] text-sm font-bold">✕</button>
+      </div>
+
+      <!-- Вкладки Личного кабинета -->
+      <div class="flex flex-wrap gap-1.5 bg-[#0E0E11]/80 p-1.5 rounded-2xl border border-white/10">
+        <button type="button" data-profile-tab="main" class="profile-tab-btn flex-1 py-2 px-3 rounded-xl text-xs font-extrabold bg-[#F5A3C7] text-[#0E0E11] transition-all">👤 Профиль</button>
+        <button type="button" data-profile-tab="shop" class="profile-tab-btn flex-1 py-2 px-3 rounded-xl text-xs font-extrabold text-zinc-300 hover:text-white transition-all">🛍️ Магазин атмосферы</button>
+        <button type="button" data-profile-tab="achievements" class="profile-tab-btn flex-1 py-2 px-3 rounded-xl text-xs font-extrabold text-zinc-300 hover:text-white transition-all">🏆 Достижения</button>
+      </div>
+
+      <!-- Вкладка 1: Профиль -->
+      <div id="profileTabMain" class="space-y-5">
+        <div class="flex flex-col sm:flex-row gap-4 items-center bg-[#0E0E11]/70 rounded-2xl p-4 border border-white/10">
+          <div id="profileAvatarPreview" class="avatar-frame frame-none w-16 h-16 text-3xl">🌸</div>
+          <div class="flex-1 w-full space-y-2">
+            <div class="flex gap-2">
+              <input id="profileNickInput" type="text" maxlength="24" placeholder="Ваш никнейм" class="flex-1 bg-[#18181D] border border-white/10 focus:border-[#F5A3C7] rounded-xl px-3 py-2 text-xs text-white outline-none">
+              <button type="button" id="saveProfileBtn" class="px-4 py-2 rounded-xl bg-[#F5A3C7] text-[#0E0E11] text-xs font-extrabold">Сохранить</button>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div id="profileRankLine" class="text-xs text-[#F5A3C7] font-bold"></div>
+              <div id="avatarEmojiPicker" class="flex items-center gap-1">
+                <button type="button" data-pick-avatar="🌸" class="w-7 h-7 rounded-lg bg-[#18181D] hover:bg-[#F5A3C7]/25 text-sm">🌸</button>
+                <button type="button" data-pick-avatar="🦊" class="w-7 h-7 rounded-lg bg-[#18181D] hover:bg-[#F5A3C7]/25 text-sm">🦊</button>
+                <button type="button" data-pick-avatar="🌙" class="w-7 h-7 rounded-lg bg-[#18181D] hover:bg-[#F5A3C7]/25 text-sm">🌙</button>
+                <button type="button" data-pick-avatar="🐱" class="w-7 h-7 rounded-lg bg-[#18181D] hover:bg-[#F5A3C7]/25 text-sm">🐱</button>
+                <button type="button" data-pick-avatar="⚔️" class="w-7 h-7 rounded-lg bg-[#18181D] hover:bg-[#F5A3C7]/25 text-sm">⚔️</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 text-center">
+          <div class="rounded-2xl bg-[#0E0E11]/70 border border-white/10 p-3">
+            <div id="statEpisodes" class="text-xl font-black text-white">0</div>
+            <div class="text-[11px] text-zinc-400">Серий</div>
+          </div>
+          <div class="rounded-2xl bg-[#0E0E11]/70 border border-white/10 p-3">
+            <div id="statHours" class="text-xl font-black text-[#F5A3C7]">0 ч</div>
+            <div class="text-[11px] text-zinc-400">Просмотрено</div>
+          </div>
+          <div class="rounded-2xl bg-[#0E0E11]/70 border border-white/10 p-3">
+            <div id="statTitles" class="text-xl font-black text-white">0</div>
+            <div class="text-[11px] text-zinc-400">В списках</div>
+          </div>
+        </div>
+
+        <!-- Генератор карточки зрителя для Telegram -->
+        <div class="space-y-3">
+          <button type="button" id="genTgCardBtn" class="w-full py-3 rounded-2xl bg-gradient-to-r from-[#F5A3C7] to-[#DF7DAE] text-[#0E0E11] text-xs sm:text-sm font-black hover:brightness-110 transition-all">
+            📸 Карточка зрителя для Telegram (@validria)
+          </button>
+          <div id="tgCardPreviewWrap" class="hidden space-y-2.5">
+            <img id="tgCardPreviewImg" alt="Карточка зрителя" class="w-full rounded-2xl border border-[#F5A3C7]/45 shadow-xl">
+            <a id="tgCardDownloadLink" download="validria-card.png" class="block w-full text-center py-2.5 rounded-xl bg-white/10 hover:bg-[#F5A3C7] hover:text-[#0E0E11] text-xs font-bold text-white transition-all">
+              ⬇ Скачать картинку PNG
+            </a>
+          </div>
+          <canvas id="tgCardCanvas" width="800" height="420" class="hidden"></canvas>
+        </div>
+
+        <!-- Списки пользователя -->
+        <div class="space-y-2.5">
+          <div class="text-xs font-bold text-zinc-300">Ваши тайтлы</div>
+          <div id="profileListsBox" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- Резервный ключ вечного прогресса -->
+        <div class="bg-[#0E0E11]/70 rounded-2xl p-3.5 border border-white/10 space-y-2">
+          <div class="text-xs font-bold text-[#F5A3C7]">🔑 Резервный ключ прогресса (билетики, магазин, ачивки и серии)</div>
+          <div class="flex gap-2">
+            <button type="button" id="exportBackupBtn" class="flex-1 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white">Скопировать ключ</button>
+            <button type="button" id="importBackupBtn" class="flex-1 py-2 rounded-xl bg-[#F5A3C7]/20 border border-[#F5A3C7]/40 text-xs font-bold text-[#F5A3C7]">Восстановить из ключа</button>
+          </div>
+          <input id="backupKeyInput" type="text" placeholder="Вставьте резервный ключ для восстановления..." class="w-full bg-[#18181D] border border-white/10 rounded-xl px-3 py-2 text-xs text-zinc-200 outline-none">
+        </div>
+      </div>
+
+      <!-- Вкладка 2: Магазин атмосферы и неоновых рамок -->
+      <div id="profileTabShop" class="hidden space-y-5">
+        <div class="rounded-2xl bg-[#0E0E11]/75 border border-[#F5A3C7]/25 p-3.5 text-xs text-zinc-300 leading-relaxed">
+          Зарабатывайте <span class="text-[#F5A3C7] font-bold">Билетики 🎟️</span>: <span class="text-white font-semibold">+10 🎟️</span> за ежедневный вход, <span class="text-white font-semibold">+15 🎟️</span> за каждую досмотренную серию и <span class="text-white font-semibold">+5 🎟️</span> за каждые 10 минут в кинозале.
+        </div>
+        <div class="space-y-2.5">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#F5A3C7]">✨ Эффекты частиц на фоне</h3>
+          <div id="shopAtmosphereGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+        <div class="space-y-2.5">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#F5A3C7]">🖼️ Неоновые рамки аватарки</h3>
+          <div id="shopFramesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+      </div>
+
+      <!-- Вкладка 3: Скрытые достижения -->
+      <div id="profileTabAchievements" class="hidden space-y-3">
+        <p class="text-xs text-zinc-400">Открывайте скрытые ачивки за активность в кинозале Валидрии!</p>
+        <div id="achievementsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛКА: МИНИ-ПРОФИЛЬ И СОВМЕСТИМОСТЬ ВКУСОВ ==================== -->
+  <div id="userPulseModal" class="hidden fixed inset-0 z-[94] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="premium-panel max-w-sm w-full rounded-3xl p-5 space-y-4 border border-[#F5A3C7]/45">
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <div id="pulseUserAvatar" class="avatar-frame frame-pink_neon w-14 h-14 text-2xl">🌸</div>
+          <div>
+            <div id="pulseUserNick" class="text-base font-black text-white">@akira</div>
+            <div id="pulseUserRank" class="text-xs text-[#F5A3C7] font-semibold">Ночной зритель</div>
+          </div>
+        </div>
+        <button type="button" id="closePulseUserBtn" class="w-8 h-8 rounded-full bg-white/10 hover:bg-[#F5A3C7] hover:text-[#0E0E11] text-xs font-bold">✕</button>
+      </div>
+      <div class="rounded-2xl bg-[#0E0E11]/85 border border-[#F5A3C7]/35 p-3.5 space-y-2">
+        <div class="flex items-center justify-between text-xs font-extrabold">
+          <span class="text-zinc-200">💖 Совместимость вкусов</span>
+          <span id="pulseUserMatchPct" class="text-[#F5A3C7]">84%</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+          <div id="pulseUserMatchBar" class="h-full bg-gradient-to-r from-[#F5A3C7] to-[#DF7DAE] rounded-full transition-all duration-500" style="width:84%"></div>
+        </div>
+        <div id="pulseUserMatchText" class="text-[11px] text-zinc-400">Ваши вкусы совпадают на 84%</div>
+      </div>
+      <div class="space-y-2">
+        <div class="text-xs font-bold text-zinc-300">Любимые тайтлы зрителя:</div>
+        <div id="pulseUserFavs" class="flex flex-wrap gap-1.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛКА: TELEGRAM @validria ==================== -->
+  <div id="tgModal" class="hidden fixed inset-0 z-[95] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="premium-panel max-w-sm w-full rounded-3xl p-6 text-center space-y-4 border border-[#F5A3C7]/45">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-[#F5A3C7]/20 border border-[#F5A3C7] flex items-center justify-center text-3xl">✈️</div>
+      <h2 class="text-lg font-black text-white">Подпишись на @validria</h2>
+      <p class="text-xs text-zinc-300 leading-relaxed">
+        Чтобы не потерять любимый аниме-кинозал при смене домена, получать анонсы новых серий и делиться карточками зрителя — залетай в наш Telegram!
+      </p>
+      <div class="flex flex-col gap-2">
+        <a href="https://t.me/validria" target="_blank" rel="noopener noreferrer" id="tgSubscribeBtn" class="w-full py-3 rounded-2xl bg-[#F5A3C7] text-[#0E0E11] text-xs font-black hover:brightness-110 transition-all">
+          Перейти в Telegram @validria
+        </a>
+        <button type="button" id="tgCloseBtn" class="w-full py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-zinc-300">
+          Позже
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛКА 18+ ==================== -->
+  <div id="ageModal" class="hidden fixed inset-0 z-[110] bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="premium-panel max-w-sm w-full rounded-3xl p-6 text-center space-y-4 border border-[#F5A3C7]/40">
+      <div class="text-3xl font-black text-[#F5A3C7]">18+</div>
+      <h2 class="text-base font-extrabold text-white">Подтверждение возраста</h2>
+      <p class="text-xs text-zinc-300 leading-relaxed">
+        Материалы сайта «Валидрия» предназначены для лиц старше 18 лет. Продолжая использование сайта, вы подтверждаете своё совершеннолетие.
+      </p>
+      <div class="flex gap-2">
+        <button type="button" id="ageConfirmBtn" class="flex-1 py-2.5 rounded-xl bg-[#F5A3C7] text-[#0E0E11] text-xs font-black">Мне есть 18 лет</button>
+        <button type="button" id="ageUnder18Btn" class="flex-1 py-2.5 rounded-xl bg-white/10 text-zinc-300 text-xs font-semibold">Выйти</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Правовой футер 18+ -->
+  <footer class="border-t border-white/10 mt-14 py-8 px-4 text-center text-xs text-zinc-500 space-y-2 relative z-10">
+    <div class="font-bold text-zinc-300">Валидрия (validria.ru) • 18+</div>
+    <p class="max-w-2xl mx-auto leading-relaxed">
+      Весь видеоконтент и манга транслируются из открытых сторонних источников (AniLiberty, Vibix, MangaDex) в ознакомительных целях. Все права принадлежат их законным правообладателям.
+    </p>
+    <div class="flex items-center justify-center gap-4 pt-1">
+      <a href="https://t.me/validria" target="_blank" rel="noopener noreferrer" class="text-[#F5A3C7] hover:underline">Telegram @validria</a>
+      <span>•</span>
+      <span>Только для зрителей 18+</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var API_BASE = 'https://anilibria.top/api/v1';
+      var IMG_BASE = 'https://anilibria.top';
+      var VIBIX_PUBLISHER_ID = '680621413';
+
+      var PROGRESS_KEY = 'validria_progress_db';
+      var ACCOUNT_KEY = 'validria_account_v1';
+      var LISTS_KEY = 'validria_lists_v1';
+      var FAVS_KEY = 'validria_favs_v1';
+      var MANGA_READ_KEY = 'validria_manga_read';
+      var TG_SESSION_KEY = 'validria_tg_promo_seen';
+      var WP_REACTIONS_KEY = 'validria_wp_reactions';
+      var GAMIFY_KEY = 'validria_gamify_v1';
+      var EMOTIONS_KEY = 'validria_emotions_v1';
+      var COMMENTS_KEY = 'validria_comments_v1';
+
+      var ATMOSPHERE_ITEMS = [
+        { id: 'snow', icon: '❄️', name: 'Зимний снег', desc: 'Классические уютные снежинки', price: 0 },
+        { id: 'sakura', icon: '🌸', name: 'Лепестки сакуры', desc: 'Нежные розовые лепестки на ветру', price: 50 },
+        { id: 'fireflies', icon: '✨', name: 'Летние светлячки', desc: 'Тёплые мерцающие огоньки в ночи', price: 100 },
+        { id: 'autumn', icon: '🍂', name: 'Осенний листопад / дождь', desc: 'Золотые листья и мягкий дождь', price: 150 },
+        { id: 'cosmic', icon: '🌌', name: 'Космическая пыль', desc: 'Сияющие звёзды и кометы', price: 250 }
+      ];
+
+      var AVATAR_FRAMES = [
+        { id: 'none', name: 'Стандартная', desc: 'Базовая мягкая рамка', price: 0, cls: 'frame-none' },
+        { id: 'pink_neon', name: 'Розовый неон', desc: 'Фирменное свечение Валидрии', price: 40, cls: 'frame-pink_neon' },
+        { id: 'gold_crown', name: 'Золотая корона', desc: 'Королевское золото и корона', price: 80, cls: 'frame-gold_crown' },
+        { id: 'cyber_violet', name: 'Кибер-фиолетовый', desc: 'Неоновый градиент мегаполиса', price: 120, cls: 'frame-cyber_violet' },
+        { id: 'ice_crystal', name: 'Ледяной кристалл', desc: 'Морозное сияние кристалла', price: 160, cls: 'frame-ice_crystal' }
+      ];
+
+      var ACHIEVEMENTS_DEF = [
+        { id: 'night_owl', icon: '🦉', name: 'Полуночник', desc: 'Посмотрите серию после 02:00 ночи', reward: 25 },
+        { id: 'marathoner', icon: '⚡', name: 'Марафонец', desc: 'Досмотрите 5+ серий за один день', reward: 40 },
+        { id: 'party_soul', icon: '🤝', name: 'Душа компании', desc: 'Откройте или войдите в Watch Party', reward: 20 }
+      ];
+
+      var EMOTION_DEFS = [
+        { key: 'fire', icon: '🔥', label: 'До мурашек' },
+        { key: 'glass', icon: '💔', label: 'Стекло' },
+        { key: 'cozy', icon: '☕', label: 'Уютно' },
+        { key: 'laugh', icon: '😂', label: 'Орал в голос' }
+      ];
+
+      var PULSE_USERS = [
+        { nick: '@akira', avatar: '⚔️', frame: 'pink_neon', rank: 'Хранитель Валидрии', favs: ['Блич', 'Атака титанов', 'Магическая битва', 'Человек-бензопила'] },
+        { nick: '@yuki', avatar: '🌸', frame: 'gold_crown', rank: 'Ночной зритель', favs: ['Магическая битва', 'Клинок, рассекающий демонов', 'Токийский гуль', 'Наруто'] },
+        { nick: '@ren_kun', avatar: '🦊', frame: 'cyber_violet', rank: 'Любитель', favs: ['Тетрадь смерти', 'Охотник х Охотник', 'Блич', 'Токийский гуль'] },
+        { nick: '@mika_chan', avatar: '🌙', frame: 'ice_crystal', rank: 'Ночной зритель', favs: ['Наруто', 'Человек-бензопила', 'Атака титанов', 'Клинок, рассекающий демонов'] }
+      ];
+
+      /* Точный словарь Кинопоиск ID для мгновенного старта Плеера 2 (Vibix) */
+      var VIBIX_EXACT_KP_ENTRIES = [
+        ['токийский гуль', '840039'],
+        ['tokyo ghoul', '840039'],
+        ['наруто ураганные хроники', '401152'],
+        ['naruto shippuden', '401152'],
+        ['наруто', '229098'],
+        ['naruto', '229098'],
+        ['блич', '258621'],
+        ['bleach', '258621'],
+        ['тетрадь смерти', '258044'],
+        ['death note', '258044'],
+        ['атака титанов', '749374'],
+        ['attack on titan', '749374'],
+        ['магическая битва', '1355059'],
+        ['jujutsu kaisen', '1355059'],
+        ['человек-бензопила', '4368100'],
+        ['chainsaw man', '4368100'],
+        ['клинок, рассекающий демонов', '1252447'],
+        ['клинок рассекающий демонов', '1252447'],
+        ['demon slayer', '1252447'],
+        ['охотник х охотник', '646835'],
+        ['hunter x hunter', '646835']
+      ];
+
+      var FEATURED_GENRES = [
+        { name: 'Романтика', key: 'романтика' },
+        { name: 'Экшен', key: 'экшен' },
+        { name: 'Фэнтези', key: 'фэнтези' },
+        { name: 'Драма', key: 'драма' },
+        { name: 'Комедия', key: 'комедия' },
+        { name: 'Приключения', key: 'приключения' },
+        { name: 'Мистика', key: 'мистика' },
+        { name: 'Повседневность', key: 'повседневность' }
+      ];
+
+      var DAY_NAMES_RU = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+      var jsToday = new Date().getDay();
+      var selectedScheduleDay = jsToday === 0 ? 7 : jsToday;
+
+      var releaseMap = {};
+      var allReleases = [];
+      var genresRefList = [];
+      var scheduleCache = [];
+      var activeGenreId = '';
+      var activeYearFilter = '';
+      var activeSearchQuery = '';
+      var activeCollectionKey = 'top';
+      var catalogPage = 1;
+      var catalogHasMore = true;
+      var catalogLoading = false;
+      var heroAnimeId = '';
+
+      var currentAnime = null;
+      var currentEpisodes = [];
+      var currentEpIndex = 0;
+      var currentHls = null;
+      var currentPlayerTab = 'libria';
+      var autoNextTimer = null;
+      var autoNextCountdown = 5;
+      var autoNextDismissedForEp = -1;
+      var isVideoPlayingNow = false;
+      var lastSavedTick = 0;
+
+      var snowEnabled = true;
+      try { snowEnabled = localStorage.getItem('validria_snow') !== 'off'; } catch (e) {}
+      var activeMode = 'anime';
+      var mangaCatalogList = [];
+      var currentMangaItem = null;
+      var currentMangaChapters = [];
+      var currentChapterIdx = 0;
+      var pickerState = { mood: 'action', len: 'any', rate: 'hit' };
+
+      var wpClient = null;
+      var wpRoomId = '';
+      var wpClientId = 'c_' + Math.random().toString(36).slice(2, 10);
+      var wpRemoteSyncing = false;
+      var wpConnectedPeers = {};
+      var wpReactionsEnabled = true;
+      try { wpReactionsEnabled = localStorage.getItem(WP_REACTIONS_KEY) !== 'off'; } catch (e) {}
+
+      var liveOnlineBase = 84;
+      var liveOnlineTimer = null;
+      var cinemaMinutesTimer = null;
+      var pulseEventsFeed = [];
+      var pulseRotateTimer = null;
+
+      function byId(id) {
+        return document.getElementById(id);
+      }
+
+      function safeText(val) {
+        return String(val == null ? '' : val)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      var toastTimer = null;
+      function showToast(msg) {
+        var box = byId('toastBox');
+        if (!box) return;
+        box.textContent = msg;
+        box.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          box.classList.add('hidden');
+        }, 3000);
+      }
+
+      function copyTextReliable(text) {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      /* === ХРАНИЛИЩЕ ПРОГРЕССА, СПИСКОВ И ПРОФИЛЯ === */
+      function loadProgressDb() {
+        try { return JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}') || {}; } catch (e) { return {}; }
+      }
+      function saveProgressDb(db) {
+        try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(db)); } catch (e) {}
+      }
+      function loadAccount() {
+        try {
+          var a = JSON.parse(localStorage.getItem(ACCOUNT_KEY) || '{}') || {};
+          return { nick: a.nick || 'Зритель Валидрии', avatar: a.avatar || '🌸' };
+        } catch (e) {
+          return { nick: 'Зритель Валидрии', avatar: '🌸' };
+        }
+      }
+      function saveAccount(acc) {
+        try { localStorage.setItem(ACCOUNT_KEY, JSON.stringify(acc)); } catch (e) {}
+      }
+      function loadUserLists() {
+        try { return JSON.parse(localStorage.getItem(LISTS_KEY) || '{}') || {}; } catch (e) { return {}; }
+      }
+      function saveUserLists(lists) {
+        try { localStorage.setItem(LISTS_KEY, JSON.stringify(lists)); } catch (e) {}
+      }
+      function getAnimeStatus(id) {
+        var lists = loadUserLists();
+        var item = lists[String(id)];
+        return item ? (item.status || '') : '';
+      }
+      function setAnimeStatus(anime, status) {
+        if (!anime || !anime.id) return;
+        var lists = loadUserLists();
+        var key = String(anime.id);
+        if (!status) {
+          delete lists[key];
+          showToast('Удалено из списка');
+        } else {
+          lists[key] = {
+            id: key,
+            title: (anime.name && anime.name.main) ? anime.name.main : 'Аниме',
+            poster: getAnimePoster(anime),
+            status: status,
+            updatedAt: Date.now()
+          };
+          showToast('Список обновлён ✨');
+        }
+        saveUserLists(lists);
+      }
+      function loadFavIds() {
+        try {
+          var arr = JSON.parse(localStorage.getItem(FAVS_KEY) || '[]');
+          return Array.isArray(arr) ? arr.map(String) : [];
+        } catch (e) { return []; }
+      }
+      function toggleFavoriteAnime(anime) {
+        if (!anime || !anime.id) return false;
+        var favs = loadFavIds();
+        var idStr = String(anime.id);
+        var idx = favs.indexOf(idStr);
+        var added = false;
+        if (idx === -1) {
+          favs.unshift(idStr);
+          added = true;
+          showToast('Добавлено в любимые ❤️');
+        } else {
+          favs.splice(idx, 1);
+          showToast('Убрано из любимых');
+        }
+        try { localStorage.setItem(FAVS_KEY, JSON.stringify(favs)); } catch (e) {}
+        return added;
+      }
+
+      function loadMangaReadMap() {
+        try { return JSON.parse(localStorage.getItem(MANGA_READ_KEY) || '{}') || {}; } catch (e) { return {}; }
+      }
+      function markMangaChapterRead(chapId) {
+        if (!chapId) return;
+        var m = loadMangaReadMap();
+        m[String(chapId)] = Date.now();
+        try { localStorage.setItem(MANGA_READ_KEY, JSON.stringify(m)); } catch (e) {}
+      }
+
+      /* === ГЕЙМИФИКАЦИЯ: БИЛЕТИКИ, МАГАЗИН АТМОСФЕРЫ, РАМКИ, АЧИВКИ === */
+      function getTodayKey() {
+        var d = new Date();
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+
+      function loadGamifyState() {
+        var def = {
+          tickets: 110,
+          ownedAtmospheres: ['snow'],
+          activeAtmosphere: 'snow',
+          ownedFrames: ['none'],
+          activeFrame: 'none',
+          achievements: [],
+          lastDailyDate: '',
+          finishedEpisodes: {},
+          dailyWatchDate: '',
+          dailyWatchCount: 0,
+          cinemaMinutesAccum: 0
+        };
+        try {
+          var raw = JSON.parse(localStorage.getItem(GAMIFY_KEY) || 'null');
+          if (!raw || typeof raw !== 'object') return def;
+          return Object.assign({}, def, raw, {
+            ownedAtmospheres: Array.isArray(raw.ownedAtmospheres) ? raw.ownedAtmospheres : ['snow'],
+            ownedFrames: Array.isArray(raw.ownedFrames) ? raw.ownedFrames : ['none'],
+            achievements: Array.isArray(raw.achievements) ? raw.achievements : [],
+            finishedEpisodes: raw.finishedEpisodes && typeof raw.finishedEpisodes === 'object' ? raw.finishedEpisodes : {}
+          });
+        } catch (e) {
+          return def;
+        }
+      }
+
+      function saveGamifyState(st) {
+        try { localStorage.setItem(GAMIFY_KEY, JSON.stringify(st)); } catch (e) {}
+        updateTicketsUI();
+      }
+
+      function getFrameClassById(frameId) {
+        for (var i = 0; i < AVATAR_FRAMES.length; i++) {
+          if (AVATAR_FRAMES[i].id === frameId) return AVATAR_FRAMES[i].cls;
+        }
+        return 'frame-none';
+      }
+
+      function updateTicketsUI() {
+        var st = loadGamifyState();
+        var hv = byId('headerTicketsVal');
+        var pv = byId('profileTicketsVal');
+        if (hv) hv.textContent = String(st.tickets);
+        if (pv) pv.textContent = String(st.tickets);
+        var atmBtn = byId('snowToggleBtn');
+        if (atmBtn) {
+          var found = ATMOSPHERE_ITEMS.find(function (x) { return x.id === st.activeAtmosphere; });
+          atmBtn.textContent = found ? found.icon : '❄️';
+        }
+      }
+
+      function awardTickets(amount, reason) {
+        if (!amount || amount <= 0) return;
+        var st = loadGamifyState();
+        st.tickets = (Number(st.tickets) || 0) + amount;
+        saveGamifyState(st);
+        showToast('+' + amount + ' 🎟️ ' + (reason || 'Билетики начислены!'));
+      }
+
+      function unlockAchievement(achId) {
+        var st = loadGamifyState();
+        if (st.achievements.indexOf(achId) !== -1) return;
+        var def = ACHIEVEMENTS_DEF.find(function (a) { return a.id === achId; });
+        if (!def) return;
+        st.achievements.push(achId);
+        st.tickets = (Number(st.tickets) || 0) + (def.reward || 20);
+        saveGamifyState(st);
+        showToast('🏆 Ачивка «' + def.name + '»! +' + (def.reward || 20) + ' 🎟️');
+        pushPulseEvent(loadAccount().nick, 'открыл достижение «' + def.icon + ' ' + def.name + '»', '');
+      }
+
+      function checkDailyLoginReward() {
+        var st = loadGamifyState();
+        var today = getTodayKey();
+        if (st.lastDailyDate !== today) {
+          st.lastDailyDate = today;
+          st.tickets = (Number(st.tickets) || 0) + 10;
+          saveGamifyState(st);
+          setTimeout(function () {
+            showToast('+10 🎟️ за ежедневный вход в Валидрию!');
+          }, 900);
+        } else {
+          updateTicketsUI();
+        }
+      }
+
+      function startCinemaTimeRewardTicker() {
+        if (cinemaMinutesTimer) clearInterval(cinemaMinutesTimer);
+        cinemaMinutesTimer = setInterval(function () {
+          if (document.hidden) return;
+          var st = loadGamifyState();
+          st.cinemaMinutesAccum = (Number(st.cinemaMinutesAccum) || 0) + 1;
+          if (st.cinemaMinutesAccum >= 10) {
+            st.cinemaMinutesAccum = 0;
+            st.tickets = (Number(st.tickets) || 0) + 5;
+            saveGamifyState(st);
+            showToast('+5 🎟️ за 10 минут в кинозале!');
+          } else {
+            saveGamifyState(st);
+          }
+        }, 60000);
+      }
+
+      function checkEpisodeFinishedReward() {
+        if (!currentAnime || !currentAnime.id) return;
+        var st = loadGamifyState();
+        var epKey = String(currentAnime.id) + '_ep_' + String(currentEpIndex);
+        if (st.finishedEpisodes[epKey]) return;
+        st.finishedEpisodes[epKey] = Date.now();
+        var today = getTodayKey();
+        if (st.dailyWatchDate !== today) {
+          st.dailyWatchDate = today;
+          st.dailyWatchCount = 1;
+        } else {
+          st.dailyWatchCount = (Number(st.dailyWatchCount) || 0) + 1;
+        }
+        st.tickets = (Number(st.tickets) || 0) + 15;
+        saveGamifyState(st);
+        showToast('+15 🎟️ за досмотренную серию!');
+        if (st.dailyWatchCount >= 5) {
+          unlockAchievement('marathoner');
+        }
+        var hr = new Date().getHours();
+        if (hr >= 2 && hr < 6) {
+          unlockAchievement('night_owl');
+        }
+      }
+
+      /* === ТЕГИ-ЭМОЦИИ ПОД ТАЙТЛОМ И НА ПОСТЕРАХ === */
+      function loadEmotionsDb() {
+        try { return JSON.parse(localStorage.getItem(EMOTIONS_KEY) || '{}') || {}; } catch (e) { return {}; }
+      }
+      function saveEmotionsDb(db) {
+        try { localStorage.setItem(EMOTIONS_KEY, JSON.stringify(db)); } catch (e) {}
+      }
+      function getSeededEmotionCounts(animeId) {
+        var s = String(animeId || '1');
+        var h = 0;
+        for (var i = 0; i < s.length; i++) h = ((h << 5) - h) + s.charCodeAt(i);
+        h = Math.abs(h);
+        return {
+          fire: 12 + (h % 47),
+          glass: 6 + ((h >> 2) % 31),
+          cozy: 8 + ((h >> 3) % 39),
+          laugh: 7 + ((h >> 4) % 35)
+        };
+      }
+      function getAnimeEmotions(animeId) {
+        var db = loadEmotionsDb();
+        var key = String(animeId);
+        var base = getSeededEmotionCounts(key);
+        var rec = db[key] || { added: {}, voted: '' };
+        var counts = {};
+        EMOTION_DEFS.forEach(function (em) {
+          counts[em.key] = (base[em.key] || 0) + Number((rec.added && rec.added[em.key]) || 0);
+        });
+        return { counts: counts, voted: rec.voted || '' };
+      }
+      function getTopEmotionForAnime(animeId) {
+        var info = getAnimeEmotions(animeId);
+        var best = EMOTION_DEFS[0];
+        var bestVal = -1;
+        EMOTION_DEFS.forEach(function (em) {
+          var v = info.counts[em.key] || 0;
+          if (v > bestVal) {
+            bestVal = v;
+            best = em;
+          }
+        });
+        return best;
+      }
+      function renderWatchEmotions() {
+        var bar = byId('watchEmotionsBar');
+        if (!bar || !currentAnime) return;
+        var info = getAnimeEmotions(currentAnime.id);
+        bar.innerHTML = EMOTION_DEFS.map(function (em) {
+          var active = info.voted === em.key;
+          var cnt = info.counts[em.key] || 0;
+          return '<button type="button" data-vote-emotion="' + em.key + '" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ' +
+            (active ? 'bg-[#F5A3C7] text-[#0E0E11] shadow-[0_0_14px_rgba(245,163,199,0.45)]' : 'bg-[#0E0E11] text-zinc-200 border border-white/10 hover:border-[#F5A3C7]') + '">' +
+            '<span>' + em.icon + ' ' + em.label + '</span>' +
+            '<span class="px-1.5 py-0.5 rounded-md text-[10px] ' + (active ? 'bg-[#0E0E11]/20 text-[#0E0E11]' : 'bg-white/10 text-[#F5A3C7]') + '">' + cnt + '</span>' +
+          '</button>';
+        }).join('');
+      }
+      function voteWatchEmotion(emKey) {
+        if (!currentAnime || !currentAnime.id) return;
+        var db = loadEmotionsDb();
+        var idStr = String(currentAnime.id);
+        var rec = db[idStr] || { added: {}, voted: '' };
+        if (!rec.added) rec.added = {};
+        if (rec.voted === emKey) {
+          rec.added[emKey] = Math.max(0, (Number(rec.added[emKey]) || 0) - 1);
+          rec.voted = '';
+        } else {
+          if (rec.voted) {
+            rec.added[rec.voted] = Math.max(0, (Number(rec.added[rec.voted]) || 0) - 1);
+          }
+          rec.added[emKey] = (Number(rec.added[emKey]) || 0) + 1;
+          rec.voted = emKey;
+          var emDef = EMOTION_DEFS.find(function (x) { return x.key === emKey; });
+          var title = (currentAnime.name && currentAnime.name.main) || 'Аниме';
+          if (emDef) {
+            pushPulseEvent(loadAccount().nick, 'поставил «' + emDef.icon + ' ' + emDef.label + '» тайтлу «' + title + '»', idStr);
+            showToast('Реакция «' + emDef.icon + ' ' + emDef.label + '» учтена!');
+          }
+        }
+        db[idStr] = rec;
+        saveEmotionsDb(db);
+        renderWatchEmotions();
+      }
+
+      /* === КОММЕНТАРИИ С ТАЙМКОДАМИ === */
+      function loadCommentsDb() {
+        try { return JSON.parse(localStorage.getItem(COMMENTS_KEY) || '{}') || {}; } catch (e) { return {}; }
+      }
+      function saveCommentsDb(db) {
+        try { localStorage.setItem(COMMENTS_KEY, JSON.stringify(db)); } catch (e) {}
+      }
+      function formatSecondsToTimecode(sec) {
+        var total = Math.max(0, Math.floor(Number(sec) || 0));
+        var m = Math.floor(total / 60);
+        var s = total % 60;
+        return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      }
+      function formatCommentBodyWithTimecodes(rawText) {
+        var escaped = safeText(rawText);
+        return escaped.replace(/\[(\d{1,2}):(\d{2})\]/g, function (_m, mm, ss) {
+          var totalSec = parseInt(mm, 10) * 60 + parseInt(ss, 10);
+          return '<button type="button" data-seek-sec="' + totalSec + '" class="timecode-chip">⏱ ' + mm + ':' + ss + '</button>';
+        });
+      }
+      function getEpisodeCommentKey() {
+        var aid = currentAnime ? String(currentAnime.id) : '0';
+        var ep = currentEpisodes[currentEpIndex];
+        var epOrd = (ep && ep.ordinal != null) ? ep.ordinal : (currentEpIndex + 1);
+        return aid + '_ep_' + epOrd;
+      }
+      function renderEpisodeComments() {
+        var listBox = byId('commentsList');
+        var heading = byId('commentsHeading');
+        if (!listBox || !currentAnime) return;
+        var ep = currentEpisodes[currentEpIndex];
+        var epOrd = (ep && ep.ordinal != null) ? ep.ordinal : (currentEpIndex + 1);
+        if (heading) heading.textContent = '💬 Обсуждение серии ' + epOrd;
+
+        var db = loadCommentsDb();
+        var key = getEpisodeCommentKey();
+        var userComments = Array.isArray(db[key]) ? db[key] : [];
+        var sampleComments = [
+          {
+            nick: '@akira',
+            avatar: '⚔️',
+            frame: 'pink_neon',
+            text: 'На моменте [03:15] аж мурашки по коже, саундтрек просто космос!',
+            timeLabel: '2 ч назад'
+          },
+          {
+            nick: '@yuki',
+            avatar: '🌸',
+            frame: 'gold_crown',
+            text: 'Обожаю атмосферу этой серии, особенно диалог на [12:40] 🌸',
+            timeLabel: '45 мин назад'
+          }
+        ];
+        var combined = userComments.concat(sampleComments);
+        listBox.innerHTML = combined.map(function (c) {
+          var fCls = getFrameClassById(c.frame || 'none');
+          return '<div class="flex items-start gap-3 p-3 rounded-2xl bg-[#0E0E11]/80 border border-white/10">' +
+            '<div class="avatar-frame ' + fCls + ' w-9 h-9 text-base">' + safeText(c.avatar || '🌸') + '</div>' +
+            '<div class="flex-1 min-w-0 space-y-1">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<span class="text-xs font-extrabold text-[#F5A3C7]">' + safeText(c.nick || 'Зритель') + '</span>' +
+                '<span class="text-[10px] text-zinc-500">' + safeText(c.timeLabel || 'только что') + '</span>' +
+              '</div>' +
+              '<div class="text-xs text-zinc-200 leading-relaxed break-words">' + formatCommentBodyWithTimecodes(c.text || '') + '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+      function addEpisodeComment(text) {
+        var trimmed = String(text || '').trim();
+        if (!trimmed || !currentAnime) return;
+        var acc = loadAccount();
+        var st = loadGamifyState();
+        var db = loadCommentsDb();
+        var key = getEpisodeCommentKey();
+        if (!Array.isArray(db[key])) db[key] = [];
+        db[key].unshift({
+          nick: acc.nick,
+          avatar: acc.avatar,
+          frame: st.activeFrame || 'none',
+          text: trimmed,
+          timeLabel: 'только что'
+        });
+        saveCommentsDb(db);
+        renderEpisodeComments();
+        showToast('Комментарий добавлен 💬');
+      }
+
+      /* === ПУЛЬС ВАЛИДРИИ И СОВМЕСТИМОСТЬ ВКУСОВ === */
+      function initPulseFeed() {
+        pulseEventsFeed = [
+          { user: PULSE_USERS[0], text: 'поставил «🔥 До мурашек» тайтлу «Блич»', time: 'только что' },
+          { user: PULSE_USERS[1], text: 'открыла комнату Watch Party по «Магической битве»', time: '1 мин назад' },
+          { user: PULSE_USERS[2], text: 'оставил таймкод [14:28] в «Тетради смерти»', time: '3 мин назад' },
+          { user: PULSE_USERS[3], text: 'досмотрела серию «Человека-бензопилы» (+15 🎟️)', time: '5 мин назад' }
+        ];
+        renderPulseFeed();
+        if (pulseRotateTimer) clearInterval(pulseRotateTimer);
+        pulseRotateTimer = setInterval(function () {
+          var sampleActions = [
+            { user: PULSE_USERS[0], text: 'поставил «🔥 До мурашек» тайтлу «Атака титанов»', time: 'только что' },
+            { user: PULSE_USERS[1], text: 'разблокировала «🌸 Лепестки сакуры» в Магазине атмосферы', time: 'только что' },
+            { user: PULSE_USERS[2], text: 'поставил «☕ Уютно» тайтлу «Охотник х Охотник»', time: 'только что' },
+            { user: PULSE_USERS[3], text: 'залетела в открытый кинозал по «Наруто»', time: 'только что' }
+          ];
+          var nextEv = sampleActions[Math.floor(Math.random() * sampleActions.length)];
+          pulseEventsFeed.unshift(nextEv);
+          if (pulseEventsFeed.length > 6) pulseEventsFeed.pop();
+          renderPulseFeed();
+        }, 14000);
+      }
+
+      function pushPulseEvent(nick, actionText, animeId) {
+        var acc = loadAccount();
+        var st = loadGamifyState();
+        pulseEventsFeed.unshift({
+          user: {
+            nick: nick && nick.indexOf('@') === 0 ? nick : ('@' + String(nick || 'zritel').replace(/\s+/g, '_')),
+            avatar: acc.avatar,
+            frame: st.activeFrame || 'none',
+            rank: computeProfileStats().rank,
+            favs: Object.keys(loadUserLists()).slice(0, 4).map(function (k) { return loadUserLists()[k].title; })
+          },
+          text: actionText,
+          animeId: animeId || '',
+          time: 'только что'
+        });
+        if (pulseEventsFeed.length > 6) pulseEventsFeed.pop();
+        renderPulseFeed();
+      }
+
+      function renderPulseFeed() {
+        var box = byId('pulseFeedList');
+        if (!box) return;
+        box.innerHTML = pulseEventsFeed.slice(0, 4).map(function (ev, idx) {
+          var u = ev.user || PULSE_USERS[0];
+          var fCls = getFrameClassById(u.frame || 'none');
+          return '<div class="flex items-center gap-3 p-3 rounded-2xl bg-[#0E0E11]/75 border border-white/10 hover:border-[#F5A3C7]/45 transition-all animate-fade-up">' +
+            '<div class="avatar-frame ' + fCls + ' w-9 h-9 text-base">' + safeText(u.avatar || '🌸') + '</div>' +
+            '<div class="flex-1 min-w-0 text-xs text-zinc-200 leading-snug">' +
+              '<button type="button" data-pulse-user-idx="' + idx + '" class="font-extrabold text-[#F5A3C7] hover:underline mr-1">' + safeText(u.nick) + '</button>' +
+              '<span>' + safeText(ev.text) + '</span>' +
+            '</div>' +
+            '<span class="text-[10px] text-zinc-500 whitespace-nowrap">' + safeText(ev.time || '') + '</span>' +
+          '</div>';
+        }).join('');
+      }
+
+      function computeTasteCompatibility(otherUser) {
+        var lists = loadUserLists();
+        var prog = loadProgressDb();
+        var myTitles = [];
+        Object.keys(lists).forEach(function (k) {
+          if (lists[k] && lists[k].title) myTitles.push(String(lists[k].title).toLowerCase());
+        });
+        Object.keys(prog).forEach(function (k) {
+          if (prog[k] && prog[k].title) myTitles.push(String(prog[k].title).toLowerCase());
+        });
+        var otherFavs = (otherUser && Array.isArray(otherUser.favs)) ? otherUser.favs : [];
+        var matches = 0;
+        otherFavs.forEach(function (t) {
+          var low = String(t).toLowerCase();
+          if (myTitles.some(function (mt) { return mt.indexOf(low) !== -1 || low.indexOf(mt) !== -1; })) {
+            matches += 1;
+          }
+        });
+        var seed = 0;
+        var nk = String((otherUser && otherUser.nick) || 'user');
+        for (var i = 0; i < nk.length; i++) seed += nk.charCodeAt(i);
+        var basePct = 68 + (seed % 21);
+        var bonus = matches * 7;
+        return Math.min(98, basePct + bonus);
+      }
+
+      function openUserTasteModal(userObj) {
+        if (!userObj) return;
+        var pct = computeTasteCompatibility(userObj);
+        var avEl = byId('pulseUserAvatar');
+        if (avEl) {
+          avEl.className = 'avatar-frame ' + getFrameClassById(userObj.frame || 'none') + ' w-14 h-14 text-2xl';
+          avEl.textContent = userObj.avatar || '🌸';
+        }
+        if (byId('pulseUserNick')) byId('pulseUserNick').textContent = userObj.nick || '@zritel';
+        if (byId('pulseUserRank')) byId('pulseUserRank').textContent = userObj.rank || 'Зритель Валидрии';
+        if (byId('pulseUserMatchPct')) byId('pulseUserMatchPct').textContent = pct + '%';
+        if (byId('pulseUserMatchBar')) byId('pulseUserMatchBar').style.width = pct + '%';
+        if (byId('pulseUserMatchText')) byId('pulseUserMatchText').textContent = 'Ваши вкусы совпадают на ' + pct + '%';
+        var favBox = byId('pulseUserFavs');
+        if (favBox) {
+          var favs = (userObj.favs && userObj.favs.length) ? userObj.favs : ['Блич', 'Магическая битва', 'Токийский гуль'];
+          favBox.innerHTML = favs.map(function (ft) {
+            return '<span class="px-2.5 py-1 rounded-full bg-[#F5A3C7]/15 border border-[#F5A3C7]/35 text-[11px] font-bold text-[#F5A3C7]">' + safeText(ft) + '</span>';
+          }).join('');
+        }
+        if (byId('userPulseModal')) byId('userPulseModal').classList.remove('hidden');
+      }
+
+      /* === ОНЛАЙН-СЧЁТЧИК === */
+      function formatViewerWord(count) {
+        var n = Math.abs(Number(count) || 0) % 100;
+        var n1 = n % 10;
+        if (n > 10 && n < 20) return 'зрителей';
+        if (n1 > 1 && n1 < 5) return 'зрителя';
+        if (n1 === 1) return 'зритель';
+        return 'зрителей';
+      }
+      function updateOnlineCounterUI() {
+        var el = byId('liveOnlineText');
+        if (!el) return;
+        var realPeers = Object.keys(wpConnectedPeers).length;
+        var total = Math.max(12, liveOnlineBase + realPeers);
+        el.textContent = 'В кинозале: ' + total + ' ' + formatViewerWord(total);
+      }
+      function startOnlineCounterTicker() {
+        updateOnlineCounterUI();
+        if (liveOnlineTimer) clearInterval(liveOnlineTimer);
+        liveOnlineTimer = setInterval(function () {
+          var delta = Math.floor(Math.random() * 7) - 3;
+          liveOnlineBase = Math.max(64, Math.min(138, liveOnlineBase + delta));
+          updateOnlineCounterUI();
+        }, 15000);
+      }
+
+      /* === УТИЛИТЫ КАРТОЧЕК И АНИМЕ === */
+      function getAnimePoster(anime) {
+        if (!anime) return 'https://placehold.co/320x460/18181D/F5A3C7?text=Validria';
+        if (anime.poster_custom) return anime.poster_custom;
+        var p = anime.poster || {};
+        var src = (p.optimized && p.optimized.src) || p.src || (p.preview && p.preview.src) || '';
+        if (!src) return 'https://placehold.co/320x460/18181D/F5A3C7?text=Validria';
+        if (src.indexOf('http') === 0) return src;
+        return IMG_BASE + src;
+      }
+
+      function computeRating(anime) {
+        if (!anime) return '8.1';
+        if (anime.rating_custom) return String(anime.rating_custom);
+        var fav = Number(anime.added_in_users_favorites || 0);
+        var score = 7.4 + Math.min(2.2, Math.log10(fav + 10) * 0.52);
+        return score.toFixed(1);
+      }
+
+      function cleanTitleForSearch(raw) {
+        return String(raw || '')
+          .replace(/\([^)]*\)/g, ' ')
+          .replace(/\[[^\]]*\]/g, ' ')
+          .replace(/\b(\d+\s*(сезон|season|part|часть|cour)|тв-\d+|tv-\d+|ova|ona|movie|фильм)\b/gi, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function createCardHTML(anime) {
+        if (!anime) return '';
+        var title = safeText((anime.name && anime.name.main) ? anime.name.main : 'Аниме');
+        var year = anime.year ? String(anime.year) : '';
+        var rating = computeRating(anime);
+        var poster = safeText(getAnimePoster(anime));
+        var isVibix = anime.source === 'vibix';
+        var badgeRight = isVibix ? 'Vibix' : ('★ ' + rating);
+        var voiceLabel = isVibix ? 'Vibix • Все озвучки' : 'AniLiberty 1080p';
+        var epInfo = anime.episodes_label || (anime.episodes_total ? (anime.episodes_total + ' эп.') : (anime.is_ongoing ? 'Онгоинг' : ''));
+        var subLine = [year, epInfo].filter(Boolean).join(' • ');
+        var isPlanned = getAnimeStatus(anime.id) === 'planned';
+        var isFav = loadFavIds().indexOf(String(anime.id)) !== -1;
+        var topEm = getTopEmotionForAnime(anime.id);
+        return '<article class="anime-card premium-card cursor-pointer rounded-2xl overflow-hidden hover:-translate-y-1 flex flex-col" data-anime-id="' + safeText(anime.id) + '">' +
+          '<div class="relative aspect-[2/3] bg-[#121216] overflow-hidden">' +
+            '<img src="' + poster + '" alt="' + title + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.src=\'https://placehold.co/320x460/18181D/F5A3C7?text=Validria\'" class="w-full h-full object-cover transition-transform duration-500 hover:scale-105">' +
+            '<div style="position:absolute;top:8px;right:8px;background:rgba(14,14,17,0.86);color:#F5A3C7;border:1px solid rgba(245,163,199,0.32);font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;">' + safeText(badgeRight) + '</div>' +
+            '<div style="position:absolute;bottom:8px;left:8px;background:rgba(14,14,17,0.84);color:#F4F4F6;border:1px solid rgba(245,163,199,0.28);font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;z-index:5;">' + safeText(topEm.icon + ' ' + topEm.label) + '</div>' +
+            '<div class="anime-card-preview hidden md:flex flex-col justify-end p-2.5 gap-2 absolute inset-0 z-10">' +
+              '<div class="space-y-1">' +
+                '<span class="inline-block px-2 py-0.5 rounded-lg bg-[#F5A3C7]/20 border border-[#F5A3C7]/45 text-[10px] font-bold text-[#F5A3C7]">' + safeText(voiceLabel) + '</span>' +
+                (year ? '<div class="text-[11px] font-semibold text-zinc-200">' + safeText(year) + (epInfo ? (' • ' + safeText(epInfo)) : '') + '</div>' : '') +
+              '</div>' +
+              '<div class="flex items-center gap-1.5">' +
+                '<button type="button" data-quick-plan="' + safeText(anime.id) + '" class="flex-1 py-1.5 px-2 rounded-xl text-[10px] font-bold transition-all ' + (isPlanned ? 'bg-[#F5A3C7] text-[#0E0E11]' : 'bg-white/15 hover:bg-[#F5A3C7] hover:text-[#0E0E11] text-white') + '">' + (isPlanned ? '✓ В планах' : '+ В планы') + '</button>' +
+                '<button type="button" data-quick-fav="' + safeText(anime.id) + '" class="px-2.5 py-1.5 rounded-xl text-xs transition-all ' + (isFav ? 'bg-[#F5A3C7] text-[#0E0E11]' : 'bg-white/15 hover:bg-[#F5A3C7]/35 text-white') + '" title="В любимые">' + (isFav ? '💖' : '❤️') + '</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="p-3 flex-1 flex flex-col justify-between gap-1">' +
+            '<h3 class="text-xs sm:text-sm font-semibold text-white line-clamp-2 leading-snug">' + title + '</h3>' +
+            (subLine ? '<div class="text-[11px] text-zinc-400">' + safeText(subLine) + '</div>' : '') +
+          '</div>' +
+        '</article>';
+      }
+
+      function renderHeroBanner(anime) {
+        if (!anime) return;
+        heroAnimeId = String(anime.id);
+        var title = (anime.name && anime.name.main) ? anime.name.main : 'Релиз недели';
+        var desc = anime.description || 'Смотрите главный релиз недели в высоком качестве на Валидрии.';
+        var poster = getAnimePoster(anime);
+        var metaParts = [];
+        if (anime.year) metaParts.push(String(anime.year));
+        if (anime.episodes_total) metaParts.push(anime.episodes_total + ' эп.');
+        metaParts.push('★ ' + computeRating(anime));
+        if (byId('heroTitle')) byId('heroTitle').textContent = title;
+        if (byId('heroDescription')) byId('heroDescription').textContent = desc;
+        if (byId('heroMetaPill')) byId('heroMetaPill').textContent = metaParts.join(' • ');
+        if (byId('heroBackdrop')) byId('heroBackdrop').style.backgroundImage = 'url("' + poster.replace(/"/g, '') + '")';
+        if (byId('heroPosterImage')) byId('heroPosterImage').src = poster;
+      }
+
+      function renderContinueWatching() {
+        var db = loadProgressDb();
+        var items = Object.keys(db).map(function (k) { return db[k]; }).filter(function (x) { return x && x.id; });
+        items.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+        var sec = byId('continueSection');
+        var track = byId('continueTrack');
+        if (!sec || !track) return;
+        if (!items.length) {
+          sec.classList.add('hidden');
+          return;
+        }
+        sec.classList.remove('hidden');
+        track.innerHTML = items.slice(0, 12).map(function (it) {
+          var pct = it.duration > 0 ? Math.min(100, Math.round((it.time / it.duration) * 100)) : 12;
+          var mins = Math.floor((it.time || 0) / 60);
+          var secs = Math.floor((it.time || 0) % 60);
+          var tStr = mins + ':' + (secs < 10 ? '0' : '') + secs;
+          return '<div data-anime-id="' + safeText(it.id) + '" class="premium-card cursor-pointer rounded-2xl p-2.5 min-w-[230px] max-w-[230px] flex items-center gap-3">' +
+            '<img src="' + safeText(it.poster || 'https://placehold.co/120x170/18181D/F5A3C7?text=Validria') + '" alt="' + safeText(it.title) + '" referrerpolicy="no-referrer" class="w-12 h-16 rounded-xl object-cover flex-shrink-0">' +
+            '<div class="flex-1 min-w-0 space-y-1">' +
+              '<div class="text-xs font-bold text-white truncate">' + safeText(it.title) + '</div>' +
+              '<div class="text-[11px] text-[#F5A3C7]">Серия ' + safeText(it.epNumber || 1) + ' • ' + tStr + '</div>' +
+              '<div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="h-full bg-[#F5A3C7]" style="width:' + pct + '%"></div></div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      function renderLiveWatchRooms() {
+        var track = byId('liveRoomsTrack');
+        if (!track) return;
+        var pool = allReleases.length ? allReleases.slice(0, 8) : [];
+        if (!pool.length) {
+          track.innerHTML = '<div class="text-sm text-zinc-400 py-6 px-2">Открытые комнаты появятся через секунду...</div>';
+          return;
+        }
+        var presets = [
+          { room: 'validria_hall_1', ep: 4, viewers: 19, avatars: ['🌸', '🦊', '🌙'], mood: 'Ночной марафон' },
+          { room: 'validria_hall_2', ep: 12, viewers: 14, avatars: ['🐱', '✨', '⚔️'], mood: 'Смотрим финал' },
+          { room: 'validria_hall_3', ep: 1, viewers: 11, avatars: ['🌙', '🌸', '🐱'], mood: 'Ламповый старт' }
+        ];
+        track.innerHTML = presets.map(function (pr, idx) {
+          var anime = pool[idx % pool.length];
+          var title = safeText((anime.name && anime.name.main) ? anime.name.main : 'Аниме');
+          var poster = safeText(getAnimePoster(anime));
+          var epNum = Math.min(Number(anime.episodes_total) || pr.ep, pr.ep);
+          var avaHtml = pr.avatars.map(function (em) {
+            return '<span class="w-6 h-6 rounded-full bg-[#241824] border border-[#F5A3C7]/45 flex items-center justify-center text-[11px] -ml-1.5 first:ml-0">' + em + '</span>';
+          }).join('');
+          return '<div class="premium-card rounded-2xl p-3.5 min-w-[295px] sm:min-w-[330px] flex-1 flex items-center gap-3.5">' +
+            '<div class="relative w-16 h-24 rounded-xl overflow-hidden flex-shrink-0 border border-white/10 bg-[#121216]">' +
+              '<img src="' + poster + '" alt="' + title + '" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover">' +
+              '<span class="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-rose-500/90 text-[9px] font-extrabold text-white">LIVE</span>' +
+            '</div>' +
+            '<div class="flex-1 min-w-0 flex flex-col justify-between gap-2">' +
+              '<div class="space-y-0.5">' +
+                '<div class="text-[10px] font-bold text-[#F5A3C7] uppercase tracking-wider">' + safeText(pr.mood) + ' • Серия ' + safeText(epNum) + '</div>' +
+                '<h3 class="text-sm font-bold text-white truncate">' + title + '</h3>' +
+              '</div>' +
+              '<div class="flex items-center gap-2">' +
+                '<div class="flex items-center">' + avaHtml + '</div>' +
+                '<span class="text-[11px] text-zinc-300 font-semibold">' + safeText(pr.viewers) + ' ' + formatViewerWord(pr.viewers) + '</span>' +
+              '</div>' +
+              '<button type="button" data-join-public-room="' + safeText(pr.room) + '" data-join-anime-id="' + safeText(anime.id) + '" class="w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-[#F5A3C7] to-[#DF7DAE] text-[#0E0E11] font-extrabold text-xs hover:brightness-110 transition-all">' +
+                'Залететь в комнату →' +
+              '</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      /* === ЖАНРЫ (ВЕЕРНЫЕ КАРТОЧКИ) === */
+      async function loadGenresReference() {
+        try {
+          var res = await fetch(API_BASE + '/anime/genres');
+          if (res.ok) {
+            var data = await res.json();
+            genresRefList = Array.isArray(data) ? data : (data.data || []);
+          }
+        } catch (e) {}
+        renderGenreFans();
+        renderCatalogCapsules();
+      }
+
+      function findGenreIdByName(nameKey) {
+        var low = String(nameKey || '').toLowerCase();
+        for (var i = 0; i < genresRefList.length; i++) {
+          var gn = String(genresRefList[i].name || '').toLowerCase();
+          if (gn === low || gn.indexOf(low) !== -1) return String(genresRefList[i].id);
+        }
+        return '';
+      }
+
+      function renderGenreFans() {
+        var grid = byId('genresFanGrid');
+        if (!grid) return;
+        var posters = allReleases.map(getAnimePoster);
+        var fallback = 'https://placehold.co/180x260/18181D/F5A3C7?text=Validria';
+        grid.innerHTML = FEATURED_GENRES.map(function (g, idx) {
+          var gId = findGenreIdByName(g.key);
+          var matched = allReleases.filter(function (r) {
+            return Array.isArray(r.genres) && r.genres.some(function (rg) {
+              return String(rg.name || '').toLowerCase().indexOf(g.key) !== -1;
+            });
+          }).map(getAnimePoster);
+          var p1 = matched[0] || posters[(idx * 3) % (posters.length || 1)] || fallback;
+          var p2 = matched[1] || posters[(idx * 3 + 1) % (posters.length || 1)] || fallback;
+          var p3 = matched[2] || posters[(idx * 3 + 2) % (posters.length || 1)] || fallback;
+          return '<div class="genre-fan-card" data-genre-click-id="' + safeText(gId) + '" data-genre-click-name="' + safeText(g.name) + '">' +
+            '<div class="genre-fan-stage">' +
+              '<img src="' + safeText(p1) + '" alt="" loading="lazy" referrerpolicy="no-referrer" class="fan-poster fan-left">' +
+              '<img src="' + safeText(p2) + '" alt="" loading="lazy" referrerpolicy="no-referrer" class="fan-poster fan-center">' +
+              '<img src="' + safeText(p3) + '" alt="" loading="lazy" referrerpolicy="no-referrer" class="fan-poster fan-right">' +
+            '</div>' +
+            '<div class="genre-fan-overlay"></div>' +
+            '<div class="absolute bottom-3 left-3.5 right-3.5 z-10 flex items-center justify-between">' +
+              '<span class="text-sm font-black text-white">' + safeText(g.name) + '</span>' +
+              '<span class="text-xs font-bold text-[#F5A3C7]">→</span>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      /* === ПОДБОРКИ === */
+      function renderCollectionsRail() {
+        var track = byId('collectionsTrack');
+        if (!track) return;
+        var list = allReleases.slice();
+        if (activeCollectionKey === 'top') {
+          list.sort(function (a, b) { return Number(b.added_in_users_favorites || 0) - Number(a.added_in_users_favorites || 0); });
+        } else if (activeCollectionKey === 'new') {
+          list.sort(function (a, b) { return Number(b.year || 0) - Number(a.year || 0); });
+        } else if (activeCollectionKey === 'short') {
+          list = list.filter(function (a) { return Number(a.episodes_total || 12) <= 13; });
+        }
+        if (!list.length) list = allReleases.slice(0, 10);
+        track.innerHTML = list.slice(0, 14).map(function (a) {
+          return '<div class="min-w-[160px] max-w-[160px] sm:min-w-[180px] sm:max-w-[180px]">' + createCardHTML(a) + '</div>';
+        }).join('');
+      }
+
+      /* === РАСПИСАНИЕ ВЫХОДА СЕРИЙ === */
+      async function loadWeeklySchedule() {
+        renderScheduleDaysBar();
+        var grid = byId('scheduleGrid');
+        try {
+          var res = await fetch(API_BASE + '/anime/schedule/week');
+          if (!res.ok) throw new Error('schedule error');
+          var data = await res.json();
+          scheduleCache = Array.isArray(data) ? data : (data.data || []);
+          renderScheduleForDay(selectedScheduleDay);
+        } catch (e) {
+          if (grid) grid.innerHTML = '<div class="col-span-full text-xs text-zinc-400">Не удалось загрузить расписание. Попробуйте позже.</div>';
+        }
+      }
+
+      function renderScheduleDaysBar() {
+        var bar = byId('scheduleDaysBar');
+        if (!bar) return;
+        bar.innerHTML = DAY_NAMES_RU.map(function (label, idx) {
+          var dayVal = idx + 1;
+          var active = dayVal === selectedScheduleDay;
+          return '<button type="button" data-schedule-day="' + dayVal + '" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all ' +
+            (active ? 'bg-[#F5A3C7] text-[#0E0E11]' : 'bg-[#0E0E11] text-zinc-300 border border-white/10 hover:border-[#F5A3C7]/50') + '">' +
+            label + '</button>';
+        }).join('');
+      }
+
+      function renderScheduleForDay(dayNum) {
+        selectedScheduleDay = dayNum;
+        renderScheduleDaysBar();
+        var grid = byId('scheduleGrid');
+        if (!grid) return;
+        if (!Array.isArray(scheduleCache)) return;
+        var filtered = scheduleCache.filter(function (entry) {
+          var rel = entry.release || entry;
+          var pDay = rel.publish_day && (rel.publish_day.value || rel.publish_day);
+          return Number(pDay) === Number(dayNum);
+        });
+        if (!filtered.length) {
+          grid.innerHTML = '<div class="col-span-full text-xs text-zinc-400 py-3">В этот день новых серий пока не запланировано ✨</div>';
+          return;
+        }
+        grid.innerHTML = filtered.slice(0, 12).map(function (entry) {
+          var rel = entry.release || entry;
+          if (rel && rel.id) releaseMap[String(rel.id)] = rel;
+          var epOrd = (entry.published_release_episode && entry.published_release_episode.ordinal) || (entry.next_release_episode_number) || '';
+          var clone = Object.assign({}, rel, { episodes_label: epOrd ? ('Новая ' + epOrd + ' серия') : 'Онгоинг' });
+          return createCardHTML(clone);
+        }).join('');
+      }
+
+      /* === КАТАЛОГ АНИМЕ И ПОИСК === */
+      function renderCatalogCapsules() {
+        var box = byId('catalogCapsules');
+        if (!box) return;
+        var html = '<button type="button" data-capsule-genre="" class="px-3 py-1.5 rounded-full text-xs font-bold transition-all ' +
+          (!activeGenreId ? 'bg-[#F5A3C7] text-[#0E0E11]' : 'bg-[#18181D] text-zinc-300 border border-white/10 hover:border-[#F5A3C7]/50') + '">Все жанры</button>';
+        FEATURED_GENRES.forEach(function (g) {
+          var gid = findGenreIdByName(g.key);
+          if (!gid) return;
+          var active = activeGenreId === gid;
+          html += '<button type="button" data-capsule-genre="' + safeText(gid) + '" class="px-3 py-1.5 rounded-full text-xs font-bold transition-all ' +
+            (active ? 'bg-[#F5A3C7] text-[#0E0E11]' : 'bg-[#18181D] text-zinc-300 border border-white/10 hover:border-[#F5A3C7]/50') + '">' + safeText(g.name) + '</button>';
+        });
+        box.innerHTML = html;
+        var resetBtn = byId('resetFiltersBtn');
+        if (resetBtn) {
+          if (activeGenreId || activeYearFilter || activeSearchQuery) resetBtn.classList.remove('hidden');
+          else resetBtn.classList.add('hidden');
+        }
+      }
+
+      async function loadAnimeCatalog(reset) {
+        if (catalogLoading) return;
+        catalogLoading = true;
+        var grid = byId('animeCatalogGrid');
+        var btn = byId('loadMoreBtn');
+        if (reset) {
+          catalogPage = 1;
+          catalogHasMore = true;
+          if (grid) grid.innerHTML = '<div class="col-span-full text-sm text-zinc-400 py-8 text-center">Загружаем каталог аниме...</div>';
+        }
+        if (btn) btn.textContent = 'Загружаем...';
+        try {
+          var url = API_BASE + '/anime/catalog/releases?limit=18&page=' + catalogPage;
+          if (activeGenreId) url += '&f[genres]=' + encodeURIComponent(activeGenreId);
+          if (activeYearFilter) url += '&f[years][from_year]=' + encodeURIComponent(activeYearFilter) + '&f[years][to_year]=' + encodeURIComponent(activeYearFilter);
+          var res = await fetch(url);
+          if (!res.ok) throw new Error('catalog failed');
+          var json = await res.json();
+          var items = Array.isArray(json) ? json : (json.data || []);
+          if (reset) {
+            if (grid) grid.innerHTML = '';
+            if (!activeGenreId && !activeYearFilter) allReleases = [];
+          }
+          items.forEach(function (it) {
+            if (it && it.id) {
+              releaseMap[String(it.id)] = it;
+              if (!activeGenreId && !activeYearFilter) allReleases.push(it);
+            }
+          });
+          if (grid) {
+            if (!items.length && reset) {
+              grid.innerHTML = '<div class="col-span-full text-sm text-zinc-400 py-8 text-center">Ничего не найдено по выбранным фильтрам</div>';
+            } else {
+              grid.insertAdjacentHTML('beforeend', items.map(createCardHTML).join(''));
+            }
+          }
+          if (reset && items.length && !activeGenreId && !activeYearFilter) {
+            renderHeroBanner(items[0]);
+            renderGenreFans();
+            renderCollectionsRail();
+            renderLiveWatchRooms();
+          }
+          renderCatalogCapsules();
+          catalogPage += 1;
+          catalogHasMore = items.length >= 18;
+          if (btn) {
+            btn.classList.toggle('hidden', !catalogHasMore);
+            btn.textContent = 'Показать ещё аниме ✨';
+          }
+        } catch (e) {
+          if (grid && reset) grid.innerHTML = '<div class="col-span-full text-sm text-zinc-400 py-8 text-center">Ошибка загрузки каталога. Попробуйте обновить страницу.</div>';
+          if (btn) btn.textContent = 'Показать ещё аниме ✨';
+        } finally {
+          catalogLoading = false;
+        }
+      }
+
+      async function searchGlobalAnime(query) {
+        activeSearchQuery = query.trim();
+        var grid = byId('animeCatalogGrid');
+        var heading = byId('catalogHeading');
+        var btn = byId('loadMoreBtn');
+        if (!activeSearchQuery) {
+          if (heading) heading.innerHTML = '<span class="w-2 h-5 rounded-full bg-[#F5A3C7] inline-block"></span> КАТАЛОГ АНИМЕ';
+          loadAnimeCatalog(true);
+          return;
+        }
+        if (heading) heading.innerHTML = '<span class="w-2 h-5 rounded-full bg-[#F5A3C7] inline-block"></span> РЕЗУЛЬТАТЫ ПОИСКА: ' + safeText(activeSearchQuery);
+        if (grid) grid.innerHTML = '<div class="col-span-full text-sm text-zinc-400 py-8 text-center">Ищем в AniLiberty и Vibix...</div>';
+        if (btn) btn.classList.add('hidden');
+        renderCatalogCapsules();
+
+        var results = [];
+        try {
+          var r1 = await fetch(API_BASE + '/app/search/releases?query=' + encodeURIComponent(activeSearchQuery));
+          if (r1.ok) {
+            var d1 = await r1.json();
+            var list1 = Array.isArray(d1) ? d1 : (d1.data || []);
+            list1.forEach(function (it) {
+              if (it && it.id) {
+                releaseMap[String(it.id)] = it;
+                results.push(it);
+              }
+            });
+          }
+        } catch (e) {}
+
+        var exactKp = lookupExactVibixKpId(activeSearchQuery, '');
+        if (exactKp && !results.some(function (x) { return String((x.name && x.name.main) || '').toLowerCase() === activeSearchQuery.toLowerCase(); })) {
+          var vCard = {
+            id: 'vibix_kp_' + exactKp,
+            source: 'vibix',
+            vibix_kp_id: exactKp,
+            name: { main: activeSearchQuery, english: activeSearchQuery },
+            description: 'Смотрите в Плеере 2 (Vibix) со всеми студиями озвучки и русскими субтитрами.',
+            poster_custom: 'https://placehold.co/320x460/18181D/F5A3C7?text=' + encodeURIComponent(activeSearchQuery),
+            episodes_label: 'Все серии (Vibix)'
+          };
+          releaseMap[vCard.id] = vCard;
+          results.unshift(vCard);
+        }
+
+        if (grid) {
+          if (!results.length) {
+            grid.innerHTML = '<div class="col-span-full text-sm text-zinc-400 py-8 text-center">Ничего не найдено по запросу «' + safeText(activeSearchQuery) + '»</div>';
+          } else {
+            grid.innerHTML = results.map(createCardHTML).join('');
+          }
+        }
+      }
+
+      /* === НАВИГАЦИЯ ПО СТРАНИЦАМ === */
+      function showSection(name) {
+        var sections = ['home-page', 'watch-page', 'manga-page', 'manga-detail-page'];
+        sections.forEach(function (sid) {
+          var el = byId(sid);
+          if (el) el.classList.toggle('hidden', sid !== name);
+        });
+        if (name !== 'watch-page') {
+          pauseLibriaVideo();
+          clearVibixContainer();
+          cancelAutoNext();
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      /* === ПЛЕЕР 1 (ANILIBERTY) И ПЛЕЕР 2 (VIBIX) === */
+      function pauseLibriaVideo() {
+        var v = byId('mainVideoPlayer');
+        if (v) {
+          try { v.pause(); } catch (e) {}
+        }
+        isVideoPlayingNow = false;
+      }
+
+      function clearVibixContainer() {
+        var wrap = byId('vibixPlayerWrap');
+        if (wrap) wrap.innerHTML = '';
+        var diag = byId('vibixDiagLine');
+        if (diag) diag.classList.add('hidden');
+      }
+
+      function lookupExactVibixKpId(rusTitle, engTitle) {
+        var rLow = cleanTitleForSearch(rusTitle).toLowerCase();
+        var eLow = cleanTitleForSearch(engTitle).toLowerCase();
+        for (var i = 0; i < VIBIX_EXACT_KP_ENTRIES.length; i++) {
+          var k = VIBIX_EXACT_KP_ENTRIES[i][0];
+          if ((rLow && rLow.indexOf(k) !== -1) || (eLow && eLow.indexOf(k) !== -1)) {
+            return VIBIX_EXACT_KP_ENTRIES[i][1];
+          }
+        }
+        return '';
+      }
+
+      async function findKpIdViaWikidata(rusTitle, engTitle, animeYear) {
+        var ids = [];
+        var reqs = [];
+        var cleanRus = cleanTitleForSearch(rusTitle);
+        var cleanEng = cleanTitleForSearch(engTitle);
+        if (cleanRus) {
+          reqs.push(fetch('https://www.wikidata.org/w/api.php?action=wbsearchentities&search=' + encodeURIComponent(cleanRus) + '&language=ru&limit=10&format=json&origin=*').then(function (r) { return r.json(); }).catch(function () { return {}; }));
+        }
+        if (cleanEng && cleanEng.toLowerCase() !== cleanRus.toLowerCase()) {
+          reqs.push(fetch('https://www.wikidata.org/w/api.php?action=wbsearchentities&search=' + encodeURIComponent(cleanEng) + '&language=en&limit=10&format=json&origin=*').then(function (r) { return r.json(); }).catch(function () { return {}; }));
+        }
+        var searchResults = await Promise.all(reqs);
+        searchResults.forEach(function (sr) {
+          if (sr && Array.isArray(sr.search)) {
+            sr.search.forEach(function (item) {
+              if (item && item.id && ids.indexOf(item.id) === -1) ids.push(item.id);
+            });
+          }
+        });
+        if (!ids.length) return '';
+
+        var entRes = await fetch('https://www.wikidata.org/w/api.php?action=wbgetentities&ids=' + encodeURIComponent(ids.slice(0, 20).join('|')) + '&props=claims|descriptions&format=json&origin=*');
+        var entJson = await entRes.json();
+        var entities = (entJson && entJson.entities) ? entJson.entities : {};
+        var candidates = [];
+
+        ids.forEach(function (qid) {
+          var ent = entities[qid];
+          if (!ent || !ent.claims || !ent.claims.P2603 || !ent.claims.P2603[0]) return;
+          var kpVal = ent.claims.P2603[0].mainsnak && ent.claims.P2603[0].mainsnak.datavalue && ent.claims.P2603[0].mainsnak.datavalue.value;
+          if (!kpVal) return;
+          var descRu = (ent.descriptions && ent.descriptions.ru && ent.descriptions.ru.value) || '';
+          var descEn = (ent.descriptions && ent.descriptions.en && ent.descriptions.en.value) || '';
+          var descAll = (descRu + ' ' + descEn).toLowerCase();
+          if (descAll.indexOf('игровой фильм') !== -1 || descAll.indexOf('live-action') !== -1) return;
+          var yr = 0;
+          if (ent.claims.P580 && ent.claims.P580[0] && ent.claims.P580[0].mainsnak && ent.claims.P580[0].mainsnak.datavalue && ent.claims.P580[0].mainsnak.datavalue.value) {
+            var tStr = String(ent.claims.P580[0].mainsnak.datavalue.value.time || '');
+            var m = tStr.match(/(\d{4})/);
+            if (m) yr = parseInt(m[1], 10);
+          }
+          candidates.push({ kpId: String(kpVal), year: yr });
+        });
+
+        if (!candidates.length) return '';
+        if (animeYear) {
+          var yNum = parseInt(animeYear, 10);
+          for (var c = 0; c < candidates.length; c++) {
+            if (candidates[c].year && Math.abs(candidates[c].year - yNum) <= 1) {
+              return candidates[c].kpId;
+            }
+          }
+        }
+        return candidates[0].kpId;
+      }
+
+      function reinitVibixSdkWithFallback(container) {
+        var oldScripts = document.querySelectorAll('script[src*="rendex-sdk.min.js"]');
+        oldScripts.forEach(function (s) {
+          if (s.parentNode) s.parentNode.removeChild(s);
+        });
+        var target = container || document.head;
+        var sc = document.createElement('script');
+        sc.src = 'https://graphicslab.io/sdk/v2/rendex-sdk.min.js?v=' + Date.now();
+        sc.async = true;
+        sc.onerror = function () {
+          var alt = document.createElement('script');
+          alt.src = 'https://alt.graphicslab.io/sdk/v2/rendex-sdk.min.js?v=' + Date.now();
+          alt.async = true;
+          target.appendChild(alt);
+        };
+        target.appendChild(sc);
+      }
+
+      async function activateVibixPlayer() {
+        pauseLibriaVideo();
+        var wrap = byId('vibixPlayerWrap');
+        var diag = byId('vibixDiagLine');
+        if (!wrap || !currentAnime) return;
+        wrap.innerHTML = '<div class="w-full h-full flex items-center justify-center text-xs text-zinc-300">Подключаем Плеер 2 (Vibix)...</div>';
+
+        var rusTitle = (currentAnime.name && currentAnime.name.main) || '';
+        var engTitle = (currentAnime.name && currentAnime.name.english) || '';
+        var kpId = currentAnime.vibix_kp_id || lookupExactVibixKpId(rusTitle, engTitle);
+        if (!kpId) {
+          try {
+            kpId = await findKpIdViaWikidata(rusTitle, engTitle, currentAnime.year);
+          } catch (e) {
+            kpId = '';
+          }
+        }
+        if (!kpId) {
+          wrap.innerHTML = '<div class="w-full h-full flex flex-col items-center justify-center gap-2 p-6 text-center text-xs text-zinc-300">' +
+            '<div class="text-sm font-bold text-[#F5A3C7]">Этот тайтл не найден в базе Vibix</div>' +
+            '<div>Смотрите его в Плеере 1 (AniLiberty) ✨</div>' +
+          '</div>';
+          if (diag) {
+            diag.textContent = 'Тип: kp | ID: не найден';
+            diag.classList.remove('hidden');
+          }
+          return;
+        }
+        wrap.innerHTML = '';
+        var ins = document.createElement('ins');
+        ins.setAttribute('data-publisher-id', VIBIX_PUBLISHER_ID);
+        ins.setAttribute('data-type', 'kp');
+        ins.setAttribute('data-id', String(kpId));
+        ins.setAttribute('data-color1', '#F5A3C7');
+        ins.setAttribute('data-design', '1');
+        ins.setAttribute('data-poster', 'true');
+        ins.style.cssText = 'display:block; width:100%; height:100%;';
+        wrap.appendChild(ins);
+        if (diag) {
+          diag.textContent = 'Тип: kp | ID: ' + kpId;
+          diag.classList.remove('hidden');
+        }
+        reinitVibixSdkWithFallback(wrap);
+      }
+
+      function switchPlayerTab(tabName) {
+        currentPlayerTab = tabName;
+        var isLibria = tabName === 'libria';
+        var libWrap = byId('libriaPlayerWrap');
+        var vibWrap = byId('vibixPlayerWrap');
+        var tLib = byId('tabPlayerLibria');
+        var tVib = byId('tabPlayerVibix');
+        var qSel = byId('qualitySelect');
+
+        if (libWrap) libWrap.classList.toggle('hidden', !isLibria);
+        if (vibWrap) vibWrap.classList.toggle('hidden', isLibria);
+        if (qSel) qSel.classList.toggle('hidden', !isLibria);
+
+        if (tLib) {
+          tLib.className = isLibria
+            ? 'px-4 py-2 rounded-xl text-xs font-extrabold bg-[#F5A3C7] text-[#0E0E11] transition-all'
+            : 'px-4 py-2 rounded-xl text-xs font-extrabold bg-[#18181D] text-zinc-300 border border-white/10 hover:border-[#F5A3C7] transition-all';
+        }
+        if (tVib) {
+          tVib.className = !isLibria
+            ? 'px-4 py-2 rounded-xl text-xs font-extrabold bg-[#F5A3C7] text-[#0E0E11] transition-all'
+            : 'px-4 py-2 rounded-xl text-xs font-extrabold bg-[#18181D] text-zinc-300 border border-white/10 hover:border-[#F5A3C7] transition-all';
+        }
+
+        if (isLibria) {
+          clearVibixContainer();
+        } else {
+          pauseLibriaVideo();
+          cancelAutoNext();
+          activateVibixPlayer();
+        }
+      }
+
+      function renderEpisodesGrid() {
+        var grid = byId('episodesGrid');
+        if (!grid) return;
+        if (!currentEpisodes.length) {
+          grid.innerHTML = '<div class="col-span-full text-xs text-zinc-400">Серии доступны в Плеере 2 (Vibix)</div>';
+          return;
+        }
+        grid.innerHTML = currentEpisodes.map(function (ep, idx) {
+          var active = idx === currentEpIndex;
+          var label = ep.ordinal != null ? ('Серия ' + ep.ordinal) : ('Серия ' + (idx + 1));
+          return '<button type="button" data-ep-index="' + idx + '" class="py-2 px-2 rounded-xl text-xs font-bold transition-all ' +
+            (active ? 'bg-[#F5A3C7] text-[#0E0E11]' : 'bg-[#0E0E11] text-zinc-300 border border-white/10 hover:border-[#F5A3C7]') + '">' +
+            safeText(label) + '</button>';
+        }).join('');
+      }
+
+      function loadEpisodeInPlayer(idx, startAtSec) {
+        if (!currentEpisodes.length || !currentEpisodes[idx]) return;
+        currentEpIndex = idx;
+        autoNextDismissedForEp = -1;
+        cancelAutoNext();
+        renderEpisodesGrid();
+        renderEpisodeComments();
+
+        var ep = currentEpisodes[idx];
+        var qSel = byId('qualitySelect');
+        var qKey = qSel ? qSel.value : 'hls_1080';
+        var src = ep[qKey] || ep.hls_1080 || ep.hls_720 || ep.hls_480 || '';
+        var video = byId('mainVideoPlayer');
+        if (!video || !src) return;
+
+        if (currentHls) {
+          try { currentHls.destroy(); } catch (e) {}
+          currentHls = null;
+        }
+
+        var seekTarget = Number(startAtSec || 0);
+        if (window.Hls && window.Hls.isSupported() && src.indexOf('.m3u8') !== -1) {
+          currentHls = new window.Hls({ enableWorker: true });
+          currentHls.loadSource(src);
+          currentHls.attachMedia(video);
+          currentHls.on(window.Hls.Events.MANIFEST_PARSED, function () {
+            if (seekTarget > 3) video.currentTime = seekTarget;
+            video.play().catch(function () {});
+          });
+        } else {
+          video.src = src;
+          video.onloadedmetadata = function () {
+            if (seekTarget > 3) video.currentTime = seekTarget;
+            video.play().catch(function () {});
+          };
+        }
+      }
+
+      function cancelAutoNext() {
+        if (autoNextTimer) {
+          clearInterval(autoNextTimer);
+          autoNextTimer = null;
+        }
+        var ov = byId('autoNextOverlay');
+        if (ov) ov.classList.add('hidden');
+      }
+
+      function triggerAutoNextOverlay() {
+        if (autoNextTimer || autoNextDismissedForEp === currentEpIndex) return;
+        if (currentEpIndex + 1 >= currentEpisodes.length) return;
+        var ov = byId('autoNextOverlay');
+        var secEl = byId('autoNextSec');
+        var titleEl = byId('autoNextTitle');
+        if (!ov || !secEl) return;
+        var nextEp = currentEpisodes[currentEpIndex + 1];
+        if (titleEl) titleEl.textContent = 'Следующая серия • ' + (nextEp.ordinal || (currentEpIndex + 2));
+        autoNextCountdown = 5;
+        secEl.textContent = String(autoNextCountdown);
+        ov.classList.remove('hidden');
+        autoNextTimer = setInterval(function () {
+          autoNextCountdown -= 1;
+          if (autoNextCountdown <= 0) {
+            cancelAutoNext();
+            loadEpisodeInPlayer(currentEpIndex + 1, 0);
+          } else {
+            secEl.textContent = String(autoNextCountdown);
+          }
+        }, 1000);
+      }
+
+      var hotkeyTimer = null;
+      function showHotkeyBadge(text) {
+        var el = byId('hotkeyIndicator');
+        if (!el) return;
+        el.textContent = text;
+        el.classList.remove('hidden');
+        if (hotkeyTimer) clearTimeout(hotkeyTimer);
+        hotkeyTimer = setTimeout(function () {
+          el.classList.add('hidden');
+        }, 800);
+      }
+
+      async function openWatchPage(animeId, pushState, autoJoinRoom) {
+        showSection('watch-page');
+        var cached = releaseMap[String(animeId)] || null;
+        currentAnime = cached;
+        currentEpisodes = [];
+        currentEpIndex = 0;
+
+        if (cached && cached.source === 'vibix') {
+          if (byId('watchTitle')) byId('watchTitle').textContent = (cached.name && cached.name.main) || 'Аниме';
+          if (byId('watchSubMeta')) byId('watchSubMeta').textContent = 'Плеер 2 (Vibix) • Все озвучки и субтитры';
+          if (byId('watchDescription')) byId('watchDescription').textContent = cached.description || '';
+          if (byId('watchStatusSelect')) byId('watchStatusSelect').value = getAnimeStatus(cached.id);
+          renderEpisodesGrid();
+          renderWatchEmotions();
+          renderEpisodeComments();
+          switchPlayerTab('vibix');
+          if (autoJoinRoom) joinWatchPartyRoom(autoJoinRoom);
+          return;
+        }
+
+        if (byId('watchTitle')) byId('watchTitle').textContent = (cached && cached.name && cached.name.main) ? cached.name.main : 'Загрузка...';
+        if (byId('watchDescription')) byId('watchDescription').textContent = 'Загружаем информацию о релизе...';
+
+        try {
+          var res = await fetch(API_BASE + '/anime/releases/' + encodeURIComponent(animeId));
+          if (!res.ok) throw new Error('release fetch failed');
+          var full = await res.json();
+          currentAnime = full;
+          releaseMap[String(full.id)] = full;
+          currentEpisodes = Array.isArray(full.episodes) ? full.episodes : [];
+
+          if (byId('watchTitle')) byId('watchTitle').textContent = (full.name && full.name.main) || 'Аниме';
+          var meta = [full.year, currentEpisodes.length ? (currentEpisodes.length + ' эп.') : '', '★ ' + computeRating(full)].filter(Boolean).join(' • ');
+          if (byId('watchSubMeta')) byId('watchSubMeta').textContent = meta;
+          if (byId('watchDescription')) byId('watchDescription').textContent = full.description || 'Описание отсутствует.';
+          if (byId('watchStatusSelect')) byId('watchStatusSelect').value = getAnimeStatus(full.id);
+
+          var saved = loadProgressDb()[String(full.id)];
+          var startIdx = 0;
+          var startSec = 0;
+          if (saved && saved.epIndex != null && currentEpisodes[saved.epIndex]) {
+            startIdx = saved.epIndex;
+            startSec = saved.time || 0;
+          }
+
+          if (currentEpisodes.length) {
+            switchPlayerTab('libria');
+            loadEpisodeInPlayer(startIdx, startSec);
+          } else {
+            renderEpisodesGrid();
+            renderEpisodeComments();
+            switchPlayerTab('vibix');
+          }
+          renderWatchEmotions();
+
+          if (pushState && window.history && window.history.pushState) {
+            try { window.history.pushState({ watch: full.id }, '', '?watch=' + encodeURIComponent(full.id)); } catch (e) {}
+          }
+          if (autoJoinRoom) joinWatchPartyRoom(autoJoinRoom);
+        } catch (e) {
+          showToast('Не удалось загрузить релиз AniLiberty, пробуем Плеер 2 (Vibix)');
+          if (currentAnime) switchPlayerTab('vibix');
+        }
+      }
+
+      /* === WATCH PARTY (MQTT + СИНХРОНИЗАЦИЯ + ЧАТ + ЛЕТАЮЩИЕ РЕАКЦИИ) === */
+      function getWatchPartyNick() {
+        return loadAccount().nick || 'Зритель';
+      }
+
+      function setWpConnectionStatus(connected, label) {
+        var dot = byId('wpStatusDot');
+        var txt = byId('wpStatusText');
+        if (dot) {
+          dot.className = 'w-2.5 h-2.5 rounded-full inline-block ' + (connected ? 'bg-emerald-400' : 'bg-amber-400');
+        }
+        if (txt) {
+          txt.textContent = label || (connected ? 'Синхронизация активна' : 'Подключаемся...');
+        }
+      }
+
+      function appendWpChatMessage(author, text, isSystem, avatar, frameId) {
+        var box = byId('wpChatMessages');
+        if (!box) return;
+        var row = document.createElement('div');
+        if (isSystem) {
+          row.className = 'text-[11px] text-[#F5A3C7]/85 italic';
+          row.textContent = text;
+        } else {
+          var fCls = getFrameClassById(frameId || 'none');
+          row.className = 'flex items-center gap-2 text-xs text-zinc-200 leading-snug';
+          row.innerHTML = '<span class="avatar-frame ' + fCls + ' w-6 h-6 text-xs">' + safeText(avatar || '🌸') + '</span>' +
+            '<span><span class="font-bold text-[#F5A3C7]">' + safeText(author) + ':</span> ' + safeText(text) + '</span>';
+        }
+        box.appendChild(row);
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function publishWpEvent(payload) {
+        if (!wpClient || !wpClient.connected || !wpRoomId) return;
+        var acc = loadAccount();
+        var st = loadGamifyState();
+        var msg = Object.assign({
+          sender: wpClientId,
+          nick: acc.nick || 'Зритель',
+          avatar: acc.avatar || '🌸',
+          frame: st.activeFrame || 'none'
+        }, payload);
+        try {
+          wpClient.publish('validria/wp/' + wpRoomId, JSON.stringify(msg));
+        } catch (e) {}
+      }
+
+      function leaveWatchPartyRoom(silent) {
+        if (wpClient) {
+          publishWpEvent({ type: 'leave' });
+          try { wpClient.end(true); } catch (e) {}
+          wpClient = null;
+        }
+        wpConnectedPeers = {};
+        updateOnlineCounterUI();
+        wpRoomId = '';
+        var panel = byId('watchPartyPanel');
+        if (panel) panel.classList.add('hidden');
+        if (!silent) showToast('Вы вышли из комнаты Watch Party');
+      }
+
+      function updateWpReactionsToggleUI() {
+        var btn = byId('wpReactionsToggleBtn');
+        if (!btn) return;
+        btn.textContent = wpReactionsEnabled ? '✨ Реакции поверх видео: Вкл' : '✨ Реакции поверх видео: Выкл';
+        btn.classList.toggle('text-[#F5A3C7]', wpReactionsEnabled);
+        btn.classList.toggle('border-[#F5A3C7]/45', wpReactionsEnabled);
+        btn.classList.toggle('text-zinc-400', !wpReactionsEnabled);
+        btn.classList.toggle('border-white/10', !wpReactionsEnabled);
+      }
+
+      function spawnFloatingReaction(content, isSticker, authorNick) {
+        if (!wpReactionsEnabled) return;
+        var layer = byId('floatingReactionsLayer');
+        if (!layer) return;
+        var item = document.createElement('div');
+        item.className = 'floating-reaction-item';
+        item.style.left = (10 + Math.floor(Math.random() * 76)) + '%';
+        if (isSticker) {
+          item.innerHTML = '<div class="px-3.5 py-1.5 rounded-2xl bg-[#18181D]/92 border border-[#F5A3C7] text-[#F5A3C7] text-xs sm:text-sm font-extrabold shadow-[0_0_20px_rgba(245,163,199,0.45)] whitespace-nowrap">' +
+            safeText(content) + '</div>';
+        } else {
+          item.innerHTML = '<div class="flex flex-col items-center">' +
+            '<span class="text-3xl sm:text-4xl leading-none">' + safeText(content) + '</span>' +
+            (authorNick ? '<span class="mt-0.5 px-1.5 py-0.5 rounded-md bg-black/65 text-[9px] font-semibold text-zinc-200">' + safeText(authorNick) + '</span>' : '') +
+          '</div>';
+        }
+        layer.appendChild(item);
+        setTimeout(function () {
+          if (item.parentNode) item.parentNode.removeChild(item);
+        }, 2900);
+      }
+
+      function sendWpReaction(content, isSticker) {
+        var acc = loadAccount();
+        var st = loadGamifyState();
+        spawnFloatingReaction(content, isSticker, acc.nick);
+        appendWpChatMessage(acc.nick, isSticker ? ('[Стикер] ' + content) : content, false, acc.avatar, st.activeFrame);
+        publishWpEvent({ type: 'reaction', content: content, isSticker: !!isSticker });
+      }
+
+      function joinWatchPartyRoom(roomCode) {
+        if (!roomCode) return;
+        unlockAchievement('party_soul');
+        if (wpClient) {
+          try { wpClient.end(true); } catch (e) {}
+          wpClient = null;
+        }
+        wpConnectedPeers = {};
+        updateOnlineCounterUI();
+        wpRoomId = String(roomCode).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24) || ('room' + Date.now().toString(36));
+        var panel = byId('watchPartyPanel');
+        var badge = byId('wpRoomBadge');
+        var chatBox = byId('wpChatMessages');
+        if (panel) panel.classList.remove('hidden');
+        if (badge) badge.textContent = '#' + wpRoomId;
+        if (chatBox) chatBox.innerHTML = '';
+        updateWpReactionsToggleUI();
+        setWpConnectionStatus(false, 'Подключаемся к брокеру...');
+        appendWpChatMessage('', 'Комната #' + wpRoomId + ' открыта. Пауза, пуск, перемотка и реакции синхронизируются автоматически ✨', true);
+
+        if (typeof window.mqtt === 'undefined' || !window.mqtt.connect) {
+          setWpConnectionStatus(false, 'Чат доступен локально');
+          return;
+        }
+        try {
+          wpClient = window.mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
+            clientId: 'validria_' + wpClientId + '_' + Math.floor(Math.random() * 1000),
+            clean: true,
+            reconnectPeriod: 4000
+          });
+          var topic = 'validria/wp/' + wpRoomId;
+          wpClient.on('connect', function () {
+            setWpConnectionStatus(true, 'Синхронизация активна');
+            wpClient.subscribe(topic);
+            publishWpEvent({ type: 'join' });
+          });
+          wpClient.on('reconnect', function () {
+            setWpConnectionStatus(false, 'Переподключение...');
+          });
+          wpClient.on('message', function (_t, rawBuf) {
+            var data = null;
+            try { data = JSON.parse(rawBuf.toString()); } catch (e) { return; }
+            if (!data || data.sender === wpClientId) return;
+            var video = byId('mainVideoPlayer');
+            if (data.type === 'join') {
+              wpConnectedPeers[data.sender] = true;
+              updateOnlineCounterUI();
+              appendWpChatMessage('', (data.nick || 'Друг') + ' присоединился к просмотру 🍿', true);
+            } else if (data.type === 'leave') {
+              delete wpConnectedPeers[data.sender];
+              updateOnlineCounterUI();
+              appendWpChatMessage('', (data.nick || 'Друг') + ' покинул комнату', true);
+            } else if (data.type === 'reaction' && data.content) {
+              wpConnectedPeers[data.sender] = true;
+              updateOnlineCounterUI();
+              spawnFloatingReaction(data.content, !!data.isSticker, data.nick || 'Друг');
+              appendWpChatMessage(data.nick || 'Друг', data.isSticker ? ('[Стикер] ' + data.content) : data.content, false, data.avatar, data.frame);
+            } else if (data.type === 'chat' && data.text) {
+              wpConnectedPeers[data.sender] = true;
+              updateOnlineCounterUI();
+              appendWpChatMessage(data.nick || 'Друг', data.text, false, data.avatar, data.frame);
+            } else if (data.type === 'sync' && video && currentPlayerTab === 'libria') {
+              wpRemoteSyncing = true;
+              if (data.epIndex != null && data.epIndex !== currentEpIndex && currentEpisodes[data.epIndex]) {
+                loadEpisodeInPlayer(data.epIndex, data.time || 0);
+              } else {
+                if (typeof data.time === 'number' && Math.abs(video.currentTime - data.time) > 1.8) {
+                  video.currentTime = data.time;
+                }
+                if (data.action === 'play') video.play().catch(function () {});
+                if (data.action === 'pause') video.pause();
+              }
+              setTimeout(function () { wpRemoteSyncing = false; }, 500);
+            }
+          });
+        } catch (e) {
+          setWpConnectionStatus(false, 'Ошибка MQTT');
+        }
+      }
+
+      /* === МАНГА (MANGADEX + JIKAN FALLBACK + ЧИТАЛКА) === */
+      async function fetchWithTimeout(url, ms) {
+        var ctrl = new AbortController();
+        var t = setTimeout(function () { ctrl.abort(); }, ms);
+        try {
+          var r = await fetch(url, { signal: ctrl.signal });
+          clearTimeout(t);
+          return r;
+        } catch (e) {
+          clearTimeout(t);
+          throw e;
+        }
+      }
+
+      async function mangaDexFetch(url) {
+        try {
+          var proxyUrl = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url);
+          var r1 = await fetchWithTimeout(proxyUrl, 3500);
+          if (r1.ok) return await r1.json();
+        } catch (e) {}
+        var r2 = await fetchWithTimeout(url, 3500);
+        if (!r2.ok) throw new Error('MangaDex failed');
+        return await r2.json();
+      }
+
+      function normalizeMangaDexList(data) {
+        var arr = (data && Array.isArray(data.data)) ? data.data : [];
+        return arr.map(function (m) {
+          var attrs = m.attributes || {};
+          var title = (attrs.title && (attrs.title.ru || attrs.title.en || Object.values(attrs.title)[0])) || 'Манга';
+          var desc = (attrs.description && (attrs.description.ru || attrs.description.en)) || 'Описание отсутствует.';
+          var coverRel = (m.relationships || []).find(function (rel) { return rel.type === 'cover_art'; });
+          var fileName = coverRel && coverRel.attributes && coverRel.attributes.fileName;
+          var cover = fileName ? ('https://uploads.mangadex.org/covers/' + m.id + '/' + fileName + '.512.jpg') : 'https://placehold.co/320x460/18181D/F5A3C7?text=Manga';
+          var tags = (attrs.tags || []).slice(0, 5).map(function (tg) {
+            return (tg.attributes && tg.attributes.name && (tg.attributes.name.ru || tg.attributes.name.en)) || '';
+          }).filter(Boolean);
+          return { id: m.id, source: 'mangadex', title: title, engTitle: (attrs.title && attrs.title.en) || title, desc: desc, cover: cover, tags: tags };
+        });
+      }
+
+      function renderMangaGrid() {
+        var grid = byId('mangaGrid');
+        if (!grid) return;
+        if (!mangaCatalogList.length) {
+          grid.innerHTML = '<div class="col-span-full text-sm text-zinc-400 py-8 text-center">Манга не найдена</div>';
+          return;
+        }
+        grid.innerHTML = mangaCatalogList.map(function (m, idx) {
+          return '<article data-manga-idx="' + idx + '" class="premium-card cursor-pointer rounded-2xl overflow-hidden hover:-translate-y-1 flex flex-col">' +
+            '<div class="relative aspect-[2/3] bg-[#121216] overflow-hidden">' +
+              '<img src="' + safeText(m.cover) + '" alt="' + safeText(m.title) + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.src=\'https://placehold.co/320x460/18181D/F5A3C7?text=Manga\'" class="w-full h-full object-cover">' +
+              '<div style="position:absolute;top:8px;right:8px;background:rgba(14,14,17,0.85);color:#F5A3C7;font-size:10px;font-weight:700;padding:3px 7px;border-radius:999px;">RU</div>' +
+            '</div>' +
+            '<div class="p-3"><h3 class="text-xs sm:text-sm font-semibold text-white line-clamp-2">' + safeText(m.title) + '</h3></div>' +
+          '</article>';
+        }).join('');
+      }
+
+      async function loadMangaCatalog(searchQuery) {
+        var grid = byId('mangaGrid');
+        var sub = byId('mangaStatusSubtitle');
+        if (grid) grid.innerHTML = '<div class="col-span-full text-sm text-zinc-400 py-8 text-center">Загружаем мангу на русском языке...</div>';
+        var mdUrl = 'https://api.mangadex.org/manga?limit=24&availableTranslatedLanguage[]=ru&includes[]=cover_art&order[followedCount]=desc';
+        if (searchQuery) mdUrl += '&title=' + encodeURIComponent(searchQuery);
+        try {
+          var mdData = await mangaDexFetch(mdUrl);
+          mangaCatalogList = normalizeMangaDexList(mdData);
+          if (sub) sub.textContent = 'Источник: MangaDex (русский перевод)';
+          renderMangaGrid();
+          return;
+        } catch (e) {}
+
+        try {
+          var jUrl = searchQuery
+            ? ('https://api.jikan.moe/v4/manga?limit=24&q=' + encodeURIComponent(searchQuery))
+            : 'https://api.jikan.moe/v4/top/manga?limit=24';
+          var jr = await fetch(jUrl);
+          var jd = await jr.json();
+          var arr = (jd && Array.isArray(jd.data)) ? jd.data : [];
+          mangaCatalogList = arr.map(function (it) {
+            return {
+              id: 'jikan_' + it.mal_id,
+              source: 'jikan',
+              title: it.title_english || it.title || 'Манга',
+              engTitle: it.title_english || it.title || '',
+              desc: it.synopsis || 'Откройте мангу, чтобы загрузить русские главы.',
+              cover: (it.images && it.images.jpg && it.images.jpg.large_image_url) || 'https://placehold.co/320x460/18181D/F5A3C7?text=Manga',
+              tags: (it.genres || []).map(function (g) { return g.name; }).slice(0, 4)
+            };
+          });
+          if (sub) sub.textContent = 'Источник: Топ манги (главы подгружаются из MangaDex)';
+          renderMangaGrid();
+        } catch (e2) {
+          if (grid) grid.innerHTML = '<div class="col-span-full text-sm text-zinc-400 py-8 text-center">Не удалось загрузить каталог манги.</div>';
+        }
+      }
+
+      async function openMangaDetail(item) {
+        if (!item) return;
+        currentMangaItem = item;
+        currentMangaChapters = [];
+        showSection('manga-detail-page');
+        if (byId('mangaDetailCover')) byId('mangaDetailCover').src = item.cover;
+        if (byId('mangaDetailTitle')) byId('mangaDetailTitle').textContent = item.title;
+        if (byId('mangaDetailDesc')) byId('mangaDetailDesc').textContent = item.desc;
+        if (byId('mangaDetailTags')) {
+          byId('mangaDetailTags').innerHTML = (item.tags || []).map(function (tg) {
+            return '<span class="px-2.5 py-1 rounded-full bg-[#F5A3C7]/15 text-[#F5A3C7] text-[11px] font-bold">' + safeText(tg) + '</span>';
+          }).join('');
+        }
+        var listBox = byId('mangaChaptersList');
+        if (listBox) listBox.innerHTML = '<div class="col-span-full text-xs text-zinc-400">Загружаем главы на русском...</div>';
+
+        var targetId = item.source === 'mangadex' ? item.id : '';
+        if (!targetId) {
+          try {
+            var sr = await mangaDexFetch('https://api.mangadex.org/manga?limit=1&availableTranslatedLanguage[]=ru&title=' + encodeURIComponent(cleanTitleForSearch(item.engTitle || item.title)));
+            if (sr && sr.data && sr.data[0]) targetId = sr.data[0].id;
+          } catch (e) {}
+        }
+        if (!targetId) {
+          if (listBox) listBox.innerHTML = '<div class="col-span-full text-xs text-zinc-400">Русские главы в MangaDex не найдены.</div>';
+          return;
+        }
+        try {
+          var feed = await mangaDexFetch('https://api.mangadex.org/manga/' + targetId + '/feed?translatedLanguage[]=ru&order[volume]=asc&order[chapter]=asc&limit=100');
+          currentMangaChapters = (feed && Array.isArray(feed.data)) ? feed.data : [];
+          renderMangaChaptersList();
+        } catch (e) {
+          if (listBox) listBox.innerHTML = '<div class="col-span-full text-xs text-zinc-400">Не удалось загрузить список глав.</div>';
+        }
+      }
+
+      function renderMangaChaptersList() {
+        var listBox = byId('mangaChaptersList');
+        if (!listBox) return;
+        if (!currentMangaChapters.length) {
+          listBox.innerHTML = '<div class="col-span-full text-xs text-zinc-400">Глав на русском пока нет.</div>';
+          return;
+        }
+        var readMap = loadMangaReadMap();
+        listBox.innerHTML = currentMangaChapters.map(function (ch, idx) {
+          var a = ch.attributes || {};
+          var label = (a.volume ? ('Том ' + a.volume + ' • ') : '') + 'Глава ' + (a.chapter || (idx + 1));
+          var isRead = !!readMap[String(ch.id)];
+          return '<button type="button" data-read-chap-idx="' + idx + '" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#0E0E11] border ' +
+            (isRead ? 'border-[#F5A3C7]/45 text-zinc-400' : 'border-white/10 text-white hover:border-[#F5A3C7]') + ' text-xs font-semibold text-left transition-all">' +
+            '<span class="truncate">' + safeText(label) + '</span>' +
+            (isRead ? '<span class="text-[#F5A3C7] ml-2">✓</span>' : '<span class="text-zinc-500 ml-2">→</span>') +
+          '</button>';
+        }).join('');
+      }
+
+      async function openMangaReaderChapter(idx) {
+        if (!currentMangaChapters[idx]) return;
+        currentChapterIdx = idx;
+        var ch = currentMangaChapters[idx];
+        markMangaChapterRead(ch.id);
+        renderMangaChaptersList();
+
+        var reader = byId('manga-reader');
+        var pagesBox = byId('readerPagesContainer');
+        var sel = byId('readerChapterSelect');
+        var titleEl = byId('readerTitle');
+        var cnt = byId('readerPageCounter');
+        if (reader) reader.classList.remove('hidden');
+        if (titleEl) titleEl.textContent = (currentMangaItem ? currentMangaItem.title : 'Манга');
+        if (sel) {
+          sel.innerHTML = currentMangaChapters.map(function (c, i) {
+            var a = c.attributes || {};
+            return '<option value="' + i + '"' + (i === idx ? ' selected' : '') + '>Глава ' + safeText(a.chapter || (i + 1)) + '</option>';
+          }).join('');
+        }
+        if (pagesBox) pagesBox.innerHTML = '<div class="py-12 text-xs text-zinc-400">Загружаем страницы...</div>';
+        if (cnt) cnt.textContent = 'Загрузка страниц...';
+
+        try {
+          var srv = await mangaDexFetch('https://api.mangadex.org/at-home/server/' + ch.id);
+          var baseUrl = srv && srv.baseUrl;
+          var hash = srv && srv.chapter && srv.chapter.hash;
+          var files = (srv && srv.chapter && (srv.chapter.dataSaver || srv.chapter.data)) || [];
+          var modePath = (srv && srv.chapter && srv.chapter.dataSaver && srv.chapter.dataSaver.length) ? 'data-saver' : 'data';
+          if (!baseUrl || !hash || !files.length) throw new Error('no pages');
+          if (pagesBox) {
+            pagesBox.innerHTML = files.map(function (fn, pIdx) {
+              var imgUrl = baseUrl + '/' + modePath + '/' + hash + '/' + fn;
+              return '<img src="' + safeText(imgUrl) + '" alt="Стр. ' + (pIdx + 1) + '" loading="lazy" referrerpolicy="no-referrer" class="w-full max-w-3xl block select-none">';
+            }).join('');
+            pagesBox.scrollTop = 0;
+          }
+          if (cnt) cnt.textContent = 'Всего страниц: ' + files.length;
+        } catch (e) {
+          if (pagesBox) pagesBox.innerHTML = '<div class="py-12 text-xs text-rose-300">Не удалось загрузить страницы этой главы. Попробуйте другую главу.</div>';
+        }
+      }
+
+      async function openMangaBridgeForCurrentAnime() {
+        if (!currentAnime) return;
+        var title = (currentAnime.name && (currentAnime.name.english || currentAnime.name.main)) || '';
+        showToast('Ищем мангу «' + title + '»...');
+        setActiveMode('manga');
+        try {
+          var md = await mangaDexFetch('https://api.mangadex.org/manga?limit=1&availableTranslatedLanguage[]=ru&includes[]=cover_art&title=' + encodeURIComponent(cleanTitleForSearch(title)));
+          var norm = normalizeMangaDexList(md);
+          if (norm.length) {
+            openMangaDetail(norm[0]);
+            return;
+          }
+        } catch (e) {}
+        loadMangaCatalog(cleanTitleForSearch(title));
+      }
+
+      /* === УМНЫЙ ПОДБОРЩИК НА ВЕЧЕР === */
+      function runEveningPicker() {
+        var box = byId('pickerResults');
+        if (!box) return;
+        var moodKeys = {
+          action: ['экшен', 'приключения', 'фэнтези', 'боевые'],
+          comedy: ['комедия', 'повседневность'],
+          romance: ['романтика', 'сёдзё', 'повседневность'],
+          drama: ['драма', 'психологическое', 'триллер']
+        };
+        var wanted = moodKeys[pickerState.mood] || [];
+        var scored = allReleases.map(function (a) {
+          var pts = 0;
+          if (Array.isArray(a.genres)) {
+            a.genres.forEach(function (g) {
+              var gn = String(g.name || '').toLowerCase();
+              if (wanted.some(function (w) { return gn.indexOf(w) !== -1; })) pts += 3;
+            });
+          }
+          var epCount = Number(a.episodes_total || 12);
+          if (pickerState.len === 'short' && epCount <= 13) pts += 2;
+          if (pickerState.len === 'long' && epCount >= 24) pts += 2;
+          if (pickerState.rate === 'hit' && parseFloat(computeRating(a)) >= 8.0) pts += 2;
+          pts += Math.random() * 1.5;
+          return { anime: a, pts: pts };
+        });
+        scored.sort(function (a, b) { return b.pts - a.pts; });
+        var top3 = scored.slice(0, 3).map(function (x) { return x.anime; });
+        if (!top3.length) {
+          box.innerHTML = '<div class="text-xs text-zinc-400">Каталог ещё загружается, попробуйте через пару секунд.</div>';
+          return;
+        }
+        box.innerHTML = top3.map(function (a) {
+          return '<div class="flex gap-3.5 p-3 rounded-2xl bg-[#0E0E11] border border-white/10 animate-fade-up">' +
+            '<img src="' + safeText(getAnimePoster(a)) + '" alt="" referrerpolicy="no-referrer" class="w-16 h-24 rounded-xl object-cover flex-shrink-0">' +
+            '<div class="flex-1 min-w-0 flex flex-col justify-between gap-1.5">' +
+              '<div>' +
+                '<div class="text-sm font-bold text-white truncate">' + safeText((a.name && a.name.main) || 'Аниме') + '</div>' +
+                '<p class="text-[11px] text-zinc-400 line-clamp-2 mt-0.5">' + safeText(a.description || 'Отличный выбор на вечер!') + '</p>' +
+              '</div>' +
+              '<button type="button" data-pick-watch="' + safeText(a.id) + '" class="self-start px-3.5 py-1.5 rounded-xl bg-[#F5A3C7] text-[#0E0E11] text-xs font-extrabold">▶ Смотреть сразу</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      /* === ЛИЧНЫЙ КАБИНЕТ И ГЕНЕРАТОР PNG-КАРТОЧКИ ДЛЯ TELEGRAM === */
+      function computeProfileStats() {
+        var db = loadProgressDb();
+        var lists = loadUserLists();
+        var eps = Object.keys(db).length;
+        var totalSec = 0;
+        Object.keys(db).forEach(function (k) { totalSec += Number((db[k] && db[k].time) || 0); });
+        var hours = Math.max(eps > 0 ? 1 : 0, Math.round((totalSec / 3600) + eps * 0.35));
+        var rank = 'Новичок';
+        if (eps >= 30) rank = 'Хранитель Валидрии';
+        else if (eps >= 15) rank = 'Ночной зритель';
+        else if (eps >= 5) rank = 'Любитель';
+        return { eps: eps, hours: hours, titles: Object.keys(lists).length, rank: rank, lists: lists };
+      }
+
+      function renderProfileModal() {
+        var acc = loadAccount();
+        var st = computeProfileStats();
+        var gam = loadGamifyState();
+        updateTicketsUI();
+        if (byId('profileNickInput')) byId('profileNickInput').value = acc.nick;
+        var avPrev = byId('profileAvatarPreview');
+        if (avPrev) {
+          avPrev.textContent = acc.avatar;
+          avPrev.className = 'avatar-frame ' + getFrameClassById(gam.activeFrame) + ' w-16 h-16 text-3xl';
+        }
+        if (byId('profileRankLine')) byId('profileRankLine').textContent = 'Ранг: ' + st.rank;
+        if (byId('statEpisodes')) byId('statEpisodes').textContent = String(st.eps);
+        if (byId('statHours')) byId('statHours').textContent = st.hours + ' ч';
+        if (byId('statTitles')) byId('statTitles').textContent = String(st.titles);
+
+        var box = byId('profileListsBox');
+        if (box) {
+          var arr = Object.keys(st.lists).map(function (k) { return st.lists[k]; });
+          if (!arr.length) {
+            box.innerHTML = '<div class="col-span-full text-xs text-zinc-500">Вы пока не добавили аниме в списки.</div>';
+          } else {
+            box.innerHTML = arr.map(function (it) {
+              return '<button type="button" data-pick-watch="' + safeText(it.id) + '" class="flex items-center gap-2.5 p-2 rounded-xl bg-[#0E0E11] border border-white/10 hover:border-[#F5A3C7] text-left">' +
+                '<img src="' + safeText(it.poster) + '" alt="" referrerpolicy="no-referrer" class="w-9 h-12 rounded-lg object-cover">' +
+                '<div class="min-w-0 flex-1"><div class="text-xs font-bold text-white truncate">' + safeText(it.title) + '</div><div class="text-[10px] text-[#F5A3C7]">' + safeText(it.status) + '</div></div>' +
+              '</button>';
+            }).join('');
+          }
+        }
+        renderShopAndAchievements();
+      }
+
+      function renderShopAndAchievements() {
+        var gam = loadGamifyState();
+        var atmGrid = byId('shopAtmosphereGrid');
+        if (atmGrid) {
+          atmGrid.innerHTML = ATMOSPHERE_ITEMS.map(function (item) {
+            var owned = gam.ownedAtmospheres.indexOf(item.id) !== -1 || item.price === 0;
+            var active = gam.activeAtmosphere === item.id;
+            var btnLabel = active ? '✓ Активно' : (owned ? 'Включить' : ('Купить • ' + item.price + ' 🎟️'));
+            var btnCls = active
+              ? 'bg-emerald-500/20 border border-emerald-400/50 text-emerald-300'
+              : (owned ? 'bg-white/10 hover:bg-[#F5A3C7] hover:text-[#0E0E11] text-white' : 'bg-[#F5A3C7] text-[#0E0E11] hover:brightness-110');
+            return '<div class="p-3 rounded-2xl bg-[#0E0E11]/80 border ' + (active ? 'border-[#F5A3C7]' : 'border-white/10') + ' flex flex-col justify-between gap-2.5">' +
+              '<div class="flex items-center gap-2.5">' +
+                '<span class="text-2xl">' + item.icon + '</span>' +
+                '<div class="min-w-0"><div class="text-xs font-extrabold text-white">' + safeText(item.name) + '</div><div class="text-[11px] text-zinc-400">' + safeText(item.desc) + '</div></div>' +
+              '</div>' +
+              '<button type="button" data-buy-atmosphere="' + item.id + '" class="w-full py-1.5 rounded-xl text-xs font-extrabold transition-all ' + btnCls + '">' + btnLabel + '</button>' +
+            '</div>';
+          }).join('');
+        }
+
+        var frGrid = byId('shopFramesGrid');
+        if (frGrid) {
+          var acc = loadAccount();
+          frGrid.innerHTML = AVATAR_FRAMES.map(function (fr) {
+            var owned = gam.ownedFrames.indexOf(fr.id) !== -1 || fr.price === 0;
+            var active = gam.activeFrame === fr.id;
+            var btnLabel = active ? '✓ Надето' : (owned ? 'Надеть' : ('Купить • ' + fr.price + ' 🎟️'));
+            var btnCls = active
+              ? 'bg-emerald-500/20 border border-emerald-400/50 text-emerald-300'
+              : (owned ? 'bg-white/10 hover:bg-[#F5A3C7] hover:text-[#0E0E11] text-white' : 'bg-[#F5A3C7] text-[#0E0E11] hover:brightness-110');
+            return '<div class="p-3 rounded-2xl bg-[#0E0E11]/80 border ' + (active ? 'border-[#F5A3C7]' : 'border-white/10') + ' flex flex-col justify-between gap-2.5">' +
+              '<div class="flex items-center gap-3">' +
+                '<div class="avatar-frame ' + fr.cls + ' w-11 h-11 text-xl">' + safeText(acc.avatar) + '</div>' +
+                '<div class="min-w-0"><div class="text-xs font-extrabold text-white">' + safeText(fr.name) + '</div><div class="text-[11px] text-zinc-400">' + safeText(fr.desc) + '</div></div>' +
+              '</div>' +
+              '<button type="button" data-buy-frame="' + fr.id + '" class="w-full py-1.5 rounded-xl text-xs font-extrabold transition-all ' + btnCls + '">' + btnLabel + '</button>' +
+            '</div>';
+          }).join('');
+        }
+
+        var achGrid = byId('achievementsGrid');
+        if (achGrid) {
+          achGrid.innerHTML = ACHIEVEMENTS_DEF.map(function (ach) {
+            var unlocked = gam.achievements.indexOf(ach.id) !== -1;
+            return '<div class="p-3.5 rounded-2xl border ' + (unlocked ? 'bg-[#F5A3C7]/12 border-[#F5A3C7]/55' : 'bg-[#0E0E11]/70 border-white/10 opacity-75') + ' flex items-center gap-3">' +
+              '<div class="w-12 h-12 rounded-2xl bg-[#18181D] border border-white/10 flex items-center justify-center text-2xl">' + (unlocked ? ach.icon : '🔒') + '</div>' +
+              '<div class="flex-1 min-w-0">' +
+                '<div class="text-xs font-extrabold text-white flex items-center gap-1.5">' + safeText(ach.name) + (unlocked ? ' <span class="text-[#F5A3C7]">✓</span>' : '') + '</div>' +
+                '<div class="text-[11px] text-zinc-400 mt-0.5">' + safeText(ach.desc) + '</div>' +
+                '<div class="text-[10px] font-bold text-[#F5A3C7] mt-1">Награда: +' + ach.reward + ' 🎟️</div>' +
+              '</div>' +
+            '</div>';
+          }).join('');
+        }
+      }
+
+      function switchProfileTab(tabKey) {
+        var map = { main: 'profileTabMain', shop: 'profileTabShop', achievements: 'profileTabAchievements' };
+        Object.keys(map).forEach(function (k) {
+          var el = byId(map[k]);
+          if (el) el.classList.toggle('hidden', k !== tabKey);
+        });
+        document.querySelectorAll('.profile-tab-btn').forEach(function (b) {
+          var on = b.getAttribute('data-profile-tab') === tabKey;
+          b.className = on
+            ? 'profile-tab-btn flex-1 py-2 px-3 rounded-xl text-xs font-extrabold bg-[#F5A3C7] text-[#0E0E11] transition-all'
+            : 'profile-tab-btn flex-1 py-2 px-3 rounded-xl text-xs font-extrabold text-zinc-300 hover:text-white transition-all';
+        });
+        if (tabKey === 'shop' || tabKey === 'achievements') renderShopAndAchievements();
+      }
+
+      function handleBuyOrEquipAtmosphere(atmId) {
+        var item = ATMOSPHERE_ITEMS.find(function (x) { return x.id === atmId; });
+        if (!item) return;
+        var gam = loadGamifyState();
+        var owned = gam.ownedAtmospheres.indexOf(atmId) !== -1 || item.price === 0;
+        if (!owned) {
+          if (gam.tickets < item.price) {
+            showToast('Не хватает билетиков! Нужно ещё ' + (item.price - gam.tickets) + ' 🎟️');
+            return;
+          }
+          gam.tickets -= item.price;
+          gam.ownedAtmospheres.push(atmId);
+          showToast('Разблокировано: ' + item.icon + ' ' + item.name + '!');
+          pushPulseEvent(loadAccount().nick, 'разблокировал «' + item.icon + ' ' + item.name + '» в Магазине атмосферы', '');
+        }
+        gam.activeAtmosphere = atmId;
+        snowEnabled = true;
+        try { localStorage.setItem('validria_snow', 'on'); } catch (e) {}
+        saveGamifyState(gam);
+        renderProfileModal();
+      }
+
+      function handleBuyOrEquipFrame(frameId) {
+        var fr = AVATAR_FRAMES.find(function (x) { return x.id === frameId; });
+        if (!fr) return;
+        var gam = loadGamifyState();
+        var owned = gam.ownedFrames.indexOf(frameId) !== -1 || fr.price === 0;
+        if (!owned) {
+          if (gam.tickets < fr.price) {
+            showToast('Не хватает билетиков! Нужно ещё ' + (fr.price - gam.tickets) + ' 🎟️');
+            return;
+          }
+          gam.tickets -= fr.price;
+          gam.ownedFrames.push(frameId);
+          showToast('Рамка «' + fr.name + '» куплена ✨');
+        }
+        gam.activeFrame = frameId;
+        saveGamifyState(gam);
+        renderProfileModal();
+      }
+
+      function generateTelegramCard() {
+        var canvas = byId('tgCardCanvas');
+        if (!canvas) return;
+        var ctx = canvas.getContext('2d');
+        var acc = loadAccount();
+        var st = computeProfileStats();
+        var gam = loadGamifyState();
+
+        var grad = ctx.createLinearGradient(0, 0, 800, 420);
+        grad.addColorStop(0, '#0E0E11');
+        grad.addColorStop(0.55, '#191420');
+        grad.addColorStop(1, '#261422');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 800, 420);
+
+        ctx.strokeStyle = 'rgba(245, 163, 199, 0.55)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(16, 16, 768, 388);
+
+        ctx.fillStyle = '#F5A3C7';
+        ctx.font = 'bold 28px Inter, sans-serif';
+        ctx.fillText('validria.ru', 44, 64);
+
+        ctx.fillStyle = '#A1A1AA';
+        ctx.font = '600 16px Inter, sans-serif';
+        ctx.fillText('Telegram: @validria', 580, 62);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 38px Inter, sans-serif';
+        ctx.fillText(acc.avatar + ' ' + acc.nick, 44, 134);
+
+        ctx.fillStyle = '#F5A3C7';
+        ctx.font = 'bold 20px Inter, sans-serif';
+        ctx.fillText('Ранг: ' + st.rank + '  •  🎟️ ' + gam.tickets, 44, 174);
+
+        ctx.fillStyle = 'rgba(245, 163, 199, 0.14)';
+        ctx.fillRect(44, 204, 220, 82);
+        ctx.fillRect(284, 204, 220, 82);
+        ctx.fillRect(524, 204, 232, 82);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 30px Inter, sans-serif';
+        ctx.fillText(String(st.eps), 64, 246);
+        ctx.fillText(st.hours + ' ч', 304, 246);
+        ctx.fillText(String(st.titles), 544, 246);
+
+        ctx.fillStyle = '#D4D4D8';
+        ctx.font = '500 14px Inter, sans-serif';
+        ctx.fillText('Просмотрено серий', 64, 272);
+        ctx.fillText('Часов в кинозале', 304, 272);
+        ctx.fillText('Тайтлов в списках', 544, 272);
+
+        var favTitles = Object.keys(st.lists).slice(0, 3).map(function (k) { return st.lists[k].title; });
+        ctx.fillStyle = '#A1A1AA';
+        ctx.font = '600 15px Inter, sans-serif';
+        ctx.fillText('Любимые тайтлы:', 44, 326);
+        ctx.fillStyle = '#F5A3C7';
+        ctx.font = '600 17px Inter, sans-serif';
+        ctx.fillText(favTitles.length ? favTitles.join(' • ').slice(0, 68) : 'В поиске любимого аниме ✨', 44, 356);
+
+        var dataUrl = canvas.toDataURL('image/png');
+        if (byId('tgCardPreviewImg')) byId('tgCardPreviewImg').src = dataUrl;
+        if (byId('tgCardDownloadLink')) byId('tgCardDownloadLink').href = dataUrl;
+        if (byId('tgCardPreviewWrap')) byId('tgCardPreviewWrap').classList.remove('hidden');
+        showToast('Карточка зрителя готова 📸');
+      }
+
+      /* === МУЛЬТИ-АТМОСФЕРА ЧАСТИЦ НА CANVAS (СНЕГ / САКУРА / СВЕТЛЯЧКИ / ОСЕНЬ / КОСМОС) === */
+      function initSnowfall() {
+        var canvas = byId('snowCanvas');
+        if (!canvas) return;
+        var ctx = canvas.getContext('2d');
+        var particles = [];
+        function resize() {
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+        }
+        resize();
+        window.addEventListener('resize', resize);
+        for (var i = 0; i < 65; i++) {
+          particles.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            r: 1.2 + Math.random() * 2.8,
+            sp: 0.45 + Math.random() * 1.15,
+            drift: (Math.random() - 0.5) * 0.7,
+            alpha: 0.25 + Math.random() * 0.6,
+            phase: Math.random() * Math.PI * 2,
+            rot: Math.random() * Math.PI * 2,
+            rotSp: (Math.random() - 0.5) * 0.04,
+            hueIdx: i % 3
+          });
+        }
+        function tick() {
+          var mode = loadGamifyState().activeAtmosphere || 'snow';
+          if (snowEnabled && !document.hidden && !isVideoPlayingNow) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (var j = 0; j < particles.length; j++) {
+              var p = particles[j];
+              p.phase += 0.025;
+              if (mode === 'snow') {
+                p.y += p.sp;
+                p.x += p.drift;
+                if (p.y > canvas.height) { p.y = -4; p.x = Math.random() * canvas.width; }
+                if (p.x > canvas.width) p.x = 0;
+                if (p.x < 0) p.x = canvas.width;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 240, 248, ' + p.alpha + ')';
+                ctx.fill();
+              } else if (mode === 'sakura') {
+                p.y += p.sp * 0.9;
+                p.x += Math.sin(p.phase) * 0.85 + 0.35;
+                p.rot += p.rotSp;
+                if (p.y > canvas.height + 10) { p.y = -10; p.x = Math.random() * canvas.width; }
+                if (p.x > canvas.width + 10) p.x = -10;
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rot);
+                ctx.beginPath();
+                ctx.ellipse(0, 0, p.r * 2.1, p.r * 1.1, 0, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(245, 163, 199, ' + Math.min(0.85, p.alpha + 0.15) + ')';
+                ctx.fill();
+                ctx.restore();
+              } else if (mode === 'fireflies') {
+                p.y += Math.sin(p.phase) * 0.45 - 0.15;
+                p.x += Math.cos(p.phase * 0.8) * 0.55;
+                if (p.y < -10) p.y = canvas.height + 10;
+                if (p.y > canvas.height + 10) p.y = -10;
+                if (p.x > canvas.width + 10) p.x = -10;
+                if (p.x < -10) p.x = canvas.width + 10;
+                var glow = 0.25 + 0.65 * Math.abs(Math.sin(p.phase * 1.4));
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r * 1.35, 0, Math.PI * 2);
+                ctx.fillStyle = p.hueIdx === 0 ? ('rgba(253, 224, 71, ' + glow + ')') : ('rgba(167, 243, 208, ' + glow + ')');
+                ctx.shadowBlur = 12;
+                ctx.shadowColor = '#FDE047';
+                ctx.fill();
+                ctx.shadowBlur = 0;
+              } else if (mode === 'autumn') {
+                if (j % 2 === 0) {
+                  p.y += p.sp * 1.1;
+                  p.x += Math.sin(p.phase) * 1.1 + 0.4;
+                  p.rot += p.rotSp * 1.2;
+                  if (p.y > canvas.height + 12) { p.y = -12; p.x = Math.random() * canvas.width; }
+                  if (p.x > canvas.width + 12) p.x = -12;
+                  ctx.save();
+                  ctx.translate(p.x, p.y);
+                  ctx.rotate(p.rot);
+                  ctx.beginPath();
+                  ctx.ellipse(0, 0, p.r * 2.4, p.r * 1.2, 0, 0, Math.PI * 2);
+                  ctx.fillStyle = p.hueIdx === 0 ? 'rgba(251, 146, 60, 0.78)' : (p.hueIdx === 1 ? 'rgba(245, 158, 11, 0.78)' : 'rgba(239, 68, 68, 0.7)');
+                  ctx.fill();
+                  ctx.restore();
+                } else {
+                  p.y += p.sp * 5.2;
+                  p.x -= 1.2;
+                  if (p.y > canvas.height + 16) { p.y = -16; p.x = Math.random() * canvas.width; }
+                  if (p.x < -10) p.x = canvas.width + 10;
+                  ctx.beginPath();
+                  ctx.moveTo(p.x, p.y);
+                  ctx.lineTo(p.x - 3, p.y + 11);
+                  ctx.strokeStyle = 'rgba(186, 230, 253, 0.28)';
+                  ctx.lineWidth = 1;
+                  ctx.stroke();
+                }
+              } else if (mode === 'cosmic') {
+                p.y += p.sp * 0.25;
+                p.x += p.drift * 0.35;
+                if (p.y > canvas.height) { p.y = -4; p.x = Math.random() * canvas.width; }
+                if (p.x > canvas.width) p.x = 0;
+                if (p.x < 0) p.x = canvas.width;
+                var tw = 0.2 + 0.8 * Math.abs(Math.sin(p.phase * 1.6));
+                var starColors = ['rgba(245, 163, 199, ', 'rgba(192, 132, 252, ', 'rgba(103, 232, 249, '];
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r * 0.95, 0, Math.PI * 2);
+                ctx.fillStyle = starColors[p.hueIdx] + tw + ')';
+                ctx.fill();
+              }
+            }
+          } else {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+          }
+          requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      }
+
+      function setActiveMode(mode) {
+        activeMode = mode;
+        var aBtn = byId('modeAnimeBtn');
+        var mBtn = byId('modeMangaBtn');
+        if (aBtn) {
+          aBtn.className = mode === 'anime'
+            ? 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#F5A3C7] text-[#0E0E11] transition-all'
+            : 'px-3.5 py-1.5 rounded-full text-xs font-bold text-zinc-300 hover:text-white transition-all';
+        }
+        if (mBtn) {
+          mBtn.className = mode === 'manga'
+            ? 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#F5A3C7] text-[#0E0E11] transition-all'
+            : 'px-3.5 py-1.5 rounded-full text-xs font-bold text-zinc-300 hover:text-white transition-all';
+        }
+        if (mode === 'anime') {
+          showSection('home-page');
+        } else {
+          showSection('manga-page');
+          if (!mangaCatalogList.length) loadMangaCatalog('');
+        }
+      }
+
+      /* === ОБРАБОТЧИКИ СОБЫТИЙ === */
+      function initEvents() {
+        document.addEventListener('click', function (ev) {
+          var quickPlanBtn = ev.target.closest ? ev.target.closest('[data-quick-plan]') : null;
+          if (quickPlanBtn) {
+            ev.stopPropagation();
+            var qpid = quickPlanBtn.getAttribute('data-quick-plan');
+            var qAnime = releaseMap[String(qpid)];
+            if (qAnime) {
+              var curSt = getAnimeStatus(qAnime.id);
+              var nextSt = curSt === 'planned' ? '' : 'planned';
+              setAnimeStatus(qAnime, nextSt);
+              quickPlanBtn.textContent = nextSt === 'planned' ? '✓ В планах' : '+ В планы';
+              quickPlanBtn.classList.toggle('bg-[#F5A3C7]', nextSt === 'planned');
+              quickPlanBtn.classList.toggle('text-[#0E0E11]', nextSt === 'planned');
+              quickPlanBtn.classList.toggle('bg-white/15', nextSt !== 'planned');
+              quickPlanBtn.classList.toggle('text-white', nextSt !== 'planned');
+            }
+            return;
+          }
+
+          var quickFavBtn = ev.target.closest ? ev.target.closest('[data-quick-fav]') : null;
+          if (quickFavBtn) {
+            ev.stopPropagation();
+            var qfid = quickFavBtn.getAttribute('data-quick-fav');
+            var fAnime = releaseMap[String(qfid)];
+            if (fAnime) {
+              var nowFav = toggleFavoriteAnime(fAnime);
+              quickFavBtn.textContent = nowFav ? '💖' : '❤️';
+              quickFavBtn.classList.toggle('bg-[#F5A3C7]', nowFav);
+              quickFavBtn.classList.toggle('text-[#0E0E11]', nowFav);
+              quickFavBtn.classList.toggle('bg-white/15', !nowFav);
+              quickFavBtn.classList.toggle('text-white', !nowFav);
+            }
+            return;
+          }
+
+          var joinRoomBtn = ev.target.closest ? ev.target.closest('[data-join-public-room]') : null;
+          if (joinRoomBtn) {
+            var pubRoom = joinRoomBtn.getAttribute('data-join-public-room');
+            var pubAnimeId = joinRoomBtn.getAttribute('data-join-anime-id');
+            if (pubAnimeId && pubRoom) {
+              openWatchPage(pubAnimeId, true, pubRoom);
+              showToast('Вы залетели в комнату Watch Party 🍿');
+            }
+            return;
+          }
+
+          var wpEmojiBtn = ev.target.closest ? ev.target.closest('[data-wp-emoji]') : null;
+          if (wpEmojiBtn) {
+            sendWpReaction(wpEmojiBtn.getAttribute('data-wp-emoji') || '❤️', false);
+            return;
+          }
+
+          var wpStickerBtn = ev.target.closest ? ev.target.closest('[data-wp-sticker]') : null;
+          if (wpStickerBtn) {
+            sendWpReaction(wpStickerBtn.getAttribute('data-wp-sticker') || '✨ Сугой!', true);
+            return;
+          }
+
+          var voteEmBtn = ev.target.closest ? ev.target.closest('[data-vote-emotion]') : null;
+          if (voteEmBtn) {
+            voteWatchEmotion(voteEmBtn.getAttribute('data-vote-emotion'));
+            return;
+          }
+
+          var seekBtn = ev.target.closest ? ev.target.closest('[data-seek-sec]') : null;
+          if (seekBtn) {
+            var secVal = parseInt(seekBtn.getAttribute('data-seek-sec'), 10);
+            var vEl = byId('mainVideoPlayer');
+            if (vEl && !isNaN(secVal)) {
+              if (currentPlayerTab !== 'libria') switchPlayerTab('libria');
+              vEl.currentTime = secVal;
+              vEl.play().catch(function () {});
+              var pWrap = byId('libriaPlayerWrap');
+              if (pWrap) pWrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              showToast('Перемотка на ' + formatSecondsToTimecode(secVal) + ' ⏱');
+            }
+            return;
+          }
+
+          var pulseUserBtn = ev.target.closest ? ev.target.closest('[data-pulse-user-idx]') : null;
+          if (pulseUserBtn) {
+            var pIdx = parseInt(pulseUserBtn.getAttribute('data-pulse-user-idx'), 10);
+            if (pulseEventsFeed[pIdx] && pulseEventsFeed[pIdx].user) {
+              openUserTasteModal(pulseEventsFeed[pIdx].user);
+            }
+            return;
+          }
+
+          var profTabBtn = ev.target.closest ? ev.target.closest('[data-profile-tab]') : null;
+          if (profTabBtn) {
+            switchProfileTab(profTabBtn.getAttribute('data-profile-tab'));
+            return;
+          }
+
+          var buyAtmBtn = ev.target.closest ? ev.target.closest('[data-buy-atmosphere]') : null;
+          if (buyAtmBtn) {
+            handleBuyOrEquipAtmosphere(buyAtmBtn.getAttribute('data-buy-atmosphere'));
+            return;
+          }
+
+          var buyFrBtn = ev.target.closest ? ev.target.closest('[data-buy-frame]') : null;
+          if (buyFrBtn) {
+            handleBuyOrEquipFrame(buyFrBtn.getAttribute('data-buy-frame'));
+            return;
+          }
+
+          var pickAvBtn = ev.target.closest ? ev.target.closest('[data-pick-avatar]') : null;
+          if (pickAvBtn) {
+            var accAv = loadAccount();
+            accAv.avatar = pickAvBtn.getAttribute('data-pick-avatar') || '🌸';
+            saveAccount(accAv);
+            renderProfileModal();
+            showToast('Аватар обновлён ' + accAv.avatar);
+            return;
+          }
+
+          var pickWatch = ev.target.closest ? ev.target.closest('[data-pick-watch]') : null;
+          if (pickWatch) {
+            if (byId('pickerModal')) byId('pickerModal').classList.add('hidden');
+            if (byId('profileModal')) byId('profileModal').classList.add('hidden');
+            openWatchPage(pickWatch.getAttribute('data-pick-watch'), true);
+            return;
+          }
+
+          var genreCard = ev.target.closest ? ev.target.closest('[data-genre-click-id]') : null;
+          if (genreCard) {
+            activeGenreId = genreCard.getAttribute('data-genre-click-id') || '';
+            activeSearchQuery = '';
+            loadAnimeCatalog(true);
+            var catSec = byId('catalogSection');
+            if (catSec) catSec.scrollIntoView({ behavior: 'smooth' });
+            return;
+          }
+
+          var capGenre = ev.target.closest ? ev.target.closest('[data-capsule-genre]') : null;
+          if (capGenre) {
+            activeGenreId = capGenre.getAttribute('data-capsule-genre') || '';
+            activeSearchQuery = '';
+            loadAnimeCatalog(true);
+            return;
+          }
+
+          var colTab = ev.target.closest ? ev.target.closest('[data-collection-tab]') : null;
+          if (colTab) {
+            activeCollectionKey = colTab.getAttribute('data-collection-tab') || 'top';
+            document.querySelectorAll('.collection-tab-btn').forEach(function (b) {
+              var on = b.getAttribute('data-collection-tab') === activeCollectionKey;
+              b.className = on
+                ? 'collection-tab-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[#F5A3C7] text-[#0E0E11] transition-all'
+                : 'collection-tab-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[#18181D] text-zinc-300 border border-white/10 hover:border-[#F5A3C7]/50 transition-all';
+            });
+            renderCollectionsRail();
+            return;
+          }
+
+          var schDay = ev.target.closest ? ev.target.closest('[data-schedule-day]') : null;
+          if (schDay) {
+            renderScheduleForDay(parseInt(schDay.getAttribute('data-schedule-day'), 10));
+            return;
+          }
+
+          var epBtn = ev.target.closest ? ev.target.closest('[data-ep-index]') : null;
+          if (epBtn) {
+            var eIdx = parseInt(epBtn.getAttribute('data-ep-index'), 10);
+            loadEpisodeInPlayer(eIdx, 0);
+            publishWpEvent({ type: 'sync', action: 'play', epIndex: eIdx, time: 0 });
+            return;
+          }
+
+          var mangaCard = ev.target.closest ? ev.target.closest('[data-manga-idx]') : null;
+          if (mangaCard) {
+            var mIdx = parseInt(mangaCard.getAttribute('data-manga-idx'), 10);
+            if (mangaCatalogList[mIdx]) openMangaDetail(mangaCatalogList[mIdx]);
+            return;
+          }
+
+          var chapBtn = ev.target.closest ? ev.target.closest('[data-read-chap-idx]') : null;
+          if (chapBtn) {
+            openMangaReaderChapter(parseInt(chapBtn.getAttribute('data-read-chap-idx'), 10));
+            return;
+          }
+
+          var animeCard = ev.target.closest ? ev.target.closest('[data-anime-id]') : null;
+          if (animeCard) {
+            openWatchPage(animeCard.getAttribute('data-anime-id'), true);
+            return;
+          }
+        });
+
+        byId('brandLogoBtn').onclick = function () { setActiveMode('anime'); };
+        byId('modeAnimeBtn').onclick = function () { setActiveMode('anime'); };
+        byId('modeMangaBtn').onclick = function () { setActiveMode('manga'); };
+        byId('backToHomeBtn').onclick = function () { showSection('home-page'); renderContinueWatching(); };
+        byId('backToMangaBtn').onclick = function () { showSection('manga-page'); };
+        byId('heroWatchBtn').onclick = function () { if (heroAnimeId) openWatchPage(heroAnimeId, true); };
+        byId('heroPickerBtn').onclick = function () { byId('pickerModal').classList.remove('hidden'); };
+        byId('openPickerBtn').onclick = function () { byId('pickerModal').classList.remove('hidden'); };
+        byId('openPickerMobileBtn').onclick = function () { byId('pickerModal').classList.remove('hidden'); };
+        byId('closePickerBtn').onclick = function () { byId('pickerModal').classList.add('hidden'); };
+        byId('runPickerBtn').onclick = runEveningPicker;
+
+        document.querySelectorAll('.pick-mood-btn').forEach(function (btn) {
+          btn.onclick = function () {
+            pickerState.mood = btn.getAttribute('data-pick-mood');
+            document.querySelectorAll('.pick-mood-btn').forEach(function (b) {
+              var on = b === btn;
+              b.className = on ? 'pick-mood-btn px-3 py-2.5 rounded-xl bg-[#F5A3C7] text-[#0E0E11] text-xs font-bold' : 'pick-mood-btn px-3 py-2.5 rounded-xl bg-[#18181D] border border-white/10 text-zinc-200 text-xs font-bold';
+            });
+          };
+        });
+        document.querySelectorAll('.pick-len-btn').forEach(function (btn) {
+          btn.onclick = function () {
+            pickerState.len = btn.getAttribute('data-pick-len');
+            document.querySelectorAll('.pick-len-btn').forEach(function (b) {
+              var on = b === btn;
+              b.className = on ? 'pick-len-btn px-3 py-2 rounded-xl bg-[#F5A3C7] text-[#0E0E11] text-xs font-bold' : 'pick-len-btn px-3 py-2 rounded-xl bg-[#18181D] border border-white/10 text-zinc-200 text-xs font-bold';
+            });
+          };
+        });
+        document.querySelectorAll('.pick-rate-btn').forEach(function (btn) {
+          btn.onclick = function () {
+            pickerState.rate = btn.getAttribute('data-pick-rate');
+            document.querySelectorAll('.pick-rate-btn').forEach(function (b) {
+              var on = b === btn;
+              b.className = on ? 'pick-rate-btn px-3 py-2 rounded-xl bg-[#F5A3C7] text-[#0E0E11] text-xs font-bold' : 'pick-rate-btn px-3 py-2 rounded-xl bg-[#18181D] border border-white/10 text-zinc-200 text-xs font-bold';
+            });
+          };
+        });
+
+        var searchTimer = null;
+        byId('globalSearchInput').addEventListener('input', function (ev) {
+          var q = ev.target.value || '';
+          if (searchTimer) clearTimeout(searchTimer);
+          searchTimer = setTimeout(function () {
+            if (activeMode === 'manga') loadMangaCatalog(q.trim());
+            else searchGlobalAnime(q);
+          }, 420);
+        });
+
+        byId('yearFilterSelect').onchange = function (ev) {
+          activeYearFilter = ev.target.value || '';
+          loadAnimeCatalog(true);
+        };
+        byId('resetFiltersBtn').onclick = function () {
+          activeGenreId = '';
+          activeYearFilter = '';
+          activeSearchQuery = '';
+          byId('yearFilterSelect').value = '';
+          byId('globalSearchInput').value = '';
+          byId('catalogHeading').innerHTML = '<span class="w-2 h-5 rounded-full bg-[#F5A3C7] inline-block"></span> КАТАЛОГ АНИМЕ';
+          loadAnimeCatalog(true);
+        };
+        byId('loadMoreBtn').onclick = function () { loadAnimeCatalog(false); };
+
+        byId('continueLeftArrow').onclick = function () { byId('continueTrack').scrollBy({ left: -320, behavior: 'smooth' }); };
+        byId('continueRightArrow').onclick = function () { byId('continueTrack').scrollBy({ left: 320, behavior: 'smooth' }); };
+        byId('collectionsLeftArrow').onclick = function () { byId('collectionsTrack').scrollBy({ left: -360, behavior: 'smooth' }); };
+        byId('collectionsRightArrow').onclick = function () { byId('collectionsTrack').scrollBy({ left: 360, behavior: 'smooth' }); };
+
+        byId('tabPlayerLibria').onclick = function () { switchPlayerTab('libria'); };
+        byId('tabPlayerVibix').onclick = function () { switchPlayerTab('vibix'); };
+        byId('qualitySelect').onchange = function () {
+          var v = byId('mainVideoPlayer');
+          loadEpisodeInPlayer(currentEpIndex, v ? v.currentTime : 0);
+        };
+        byId('watchStatusSelect').onchange = function (ev) {
+          if (currentAnime) setAnimeStatus(currentAnime, ev.target.value);
+        };
+        byId('mangaBridgeBtn').onclick = openMangaBridgeForCurrentAnime;
+        byId('watchPartyOpenBtn').onclick = function () {
+          var code = wpRoomId || ('v' + Math.random().toString(36).slice(2, 8));
+          joinWatchPartyRoom(code);
+          var link = window.location.origin + window.location.pathname + '?watch=' + encodeURIComponent(currentAnime ? currentAnime.id : '') + '&room=' + encodeURIComponent(code);
+          copyTextReliable(link);
+          showToast('Комната открыта! Ссылка скопирована 🔗');
+        };
+        byId('wpCopyInlineBtn').onclick = function () {
+          var link = window.location.origin + window.location.pathname + '?watch=' + encodeURIComponent(currentAnime ? currentAnime.id : '') + '&room=' + encodeURIComponent(wpRoomId);
+          copyTextReliable(link);
+          showToast('Ссылка на комнату скопирована 🔗');
+        };
+        byId('wpLeaveBtn').onclick = function () { leaveWatchPartyRoom(false); };
+        byId('wpReactionsToggleBtn').onclick = function () {
+          wpReactionsEnabled = !wpReactionsEnabled;
+          try { localStorage.setItem(WP_REACTIONS_KEY, wpReactionsEnabled ? 'on' : 'off'); } catch (e) {}
+          updateWpReactionsToggleUI();
+          showToast(wpReactionsEnabled ? 'Летающие реакции включены ✨' : 'Летающие реакции отключены');
+        };
+        byId('wpChatForm').onsubmit = function (ev) {
+          ev.preventDefault();
+          var inp = byId('wpChatInput');
+          var txt = (inp.value || '').trim();
+          if (!txt) return;
+          var accChat = loadAccount();
+          var gamChat = loadGamifyState();
+          appendWpChatMessage(accChat.nick, txt, false, accChat.avatar, gamChat.activeFrame);
+          publishWpEvent({ type: 'chat', text: txt });
+          inp.value = '';
+        };
+
+        byId('attachTimecodeBtn').onclick = function () {
+          var vEl = byId('mainVideoPlayer');
+          var tc = '[' + formatSecondsToTimecode(vEl ? vEl.currentTime : 0) + '] ';
+          var cInp = byId('commentInput');
+          if (cInp) {
+            cInp.value = tc + (cInp.value || '');
+            cInp.focus();
+          }
+        };
+        byId('commentForm').onsubmit = function (ev) {
+          ev.preventDefault();
+          var cInp = byId('commentInput');
+          var txt = (cInp.value || '').trim();
+          if (!txt) return;
+          addEpisodeComment(txt);
+          cInp.value = '';
+        };
+        byId('closePulseUserBtn').onclick = function () {
+          byId('userPulseModal').classList.add('hidden');
+        };
+        byId('headerTicketsBtn').onclick = function () {
+          renderProfileModal();
+          switchProfileTab('shop');
+          byId('profileModal').classList.remove('hidden');
+        };
+
+        byId('skipOpeningBtn').onclick = function () {
+          var ep = currentEpisodes[currentEpIndex];
+          var v = byId('mainVideoPlayer');
+          if (ep && ep.opening && ep.opening.stop && v) {
+            v.currentTime = ep.opening.stop;
+            showToast('Опенинг пропущен ⏭');
+          }
+        };
+        byId('autoNextNowBtn').onclick = function () {
+          cancelAutoNext();
+          loadEpisodeInPlayer(currentEpIndex + 1, 0);
+        };
+        byId('autoNextCancelBtn').onclick = function () {
+          autoNextDismissedForEp = currentEpIndex;
+          cancelAutoNext();
+        };
+
+        /* События видеоплеера: вечный прогресс, опенинг, автопереход, MQTT sync */
+        var video = byId('mainVideoPlayer');
+        if (video) {
+          video.addEventListener('play', function () {
+            isVideoPlayingNow = true;
+            if (!wpRemoteSyncing) publishWpEvent({ type: 'sync', action: 'play', epIndex: currentEpIndex, time: video.currentTime });
+          });
+          video.addEventListener('pause', function () {
+            isVideoPlayingNow = false;
+            if (!wpRemoteSyncing) publishWpEvent({ type: 'sync', action: 'pause', epIndex: currentEpIndex, time: video.currentTime });
+          });
+          video.addEventListener('seeked', function () {
+            if (!wpRemoteSyncing) publishWpEvent({ type: 'sync', action: video.paused ? 'pause' : 'play', epIndex: currentEpIndex, time: video.currentTime });
+          });
+          video.addEventListener('timeupdate', function () {
+            var ep = currentEpisodes[currentEpIndex];
+            var skipBtn = byId('skipOpeningBtn');
+            if (skipBtn && ep && ep.opening && ep.opening.start != null && ep.opening.stop != null) {
+              var inOp = video.currentTime >= ep.opening.start && video.currentTime <= ep.opening.stop;
+              skipBtn.classList.toggle('hidden', !inOp);
+            } else if (skipBtn) {
+              skipBtn.classList.add('hidden');
+            }
+
+            if (video.duration > 30 && (video.duration - video.currentTime) <= 15 && currentEpIndex + 1 < currentEpisodes.length) {
+              triggerAutoNextOverlay();
+            }
+
+            if (video.duration > 30 && (video.currentTime / video.duration) >= 0.88) {
+              checkEpisodeFinishedReward();
+            }
+
+            var now = Date.now();
+            if (currentAnime && currentAnime.id && now - lastSavedTick > 2500) {
+              lastSavedTick = now;
+              var db = loadProgressDb();
+              db[String(currentAnime.id)] = {
+                id: String(currentAnime.id),
+                title: (currentAnime.name && currentAnime.name.main) || 'Аниме',
+                poster: getAnimePoster(currentAnime),
+                epIndex: currentEpIndex,
+                epNumber: (ep && ep.ordinal) || (currentEpIndex + 1),
+                time: video.currentTime || 0,
+                duration: video.duration || 0,
+                updatedAt: now
+              };
+              saveProgressDb(db);
+            }
+          });
+        }
+
+        /* Горячие клавиши на ПК в Плеере 1 */
+        document.addEventListener('keydown', function (ev) {
+          var watchEl = byId('watch-page');
+          if (!watchEl || watchEl.classList.contains('hidden') || currentPlayerTab !== 'libria') return;
+          var tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toLowerCase() : '';
+          if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+          var v = byId('mainVideoPlayer');
+          if (!v) return;
+          if (ev.code === 'Space') {
+            ev.preventDefault();
+            if (v.paused) { v.play().catch(function () {}); showHotkeyBadge('▶ Пуск'); }
+            else { v.pause(); showHotkeyBadge('⏸ Пауза'); }
+          } else if (ev.code === 'ArrowRight') {
+            ev.preventDefault();
+            v.currentTime = Math.min(v.duration || 99999, v.currentTime + 10);
+            showHotkeyBadge('+10 сек ⏩');
+          } else if (ev.code === 'ArrowLeft') {
+            ev.preventDefault();
+            v.currentTime = Math.max(0, v.currentTime - 10);
+            showHotkeyBadge('⏪ -10 сек');
+          } else if (ev.code === 'KeyF') {
+            ev.preventDefault();
+            if (!document.fullscreenElement) {
+              var wrap = byId('libriaPlayerWrap');
+              if (wrap && wrap.requestFullscreen) wrap.requestFullscreen().catch(function () {});
+            } else if (document.exitFullscreen) {
+              document.exitFullscreen().catch(function () {});
+            }
+            showHotkeyBadge('⛶ Экран');
+          } else if (ev.code === 'KeyM') {
+            ev.preventDefault();
+            v.muted = !v.muted;
+            showHotkeyBadge(v.muted ? '🔇 Без звука' : '🔊 Звук вкл');
+          }
+        });
+
+        /* Читалка манги */
+        byId('mangaStartReadBtn').onclick = function () { if (currentMangaChapters.length) openMangaReaderChapter(0); };
+        byId('readerCloseBtn').onclick = function () { byId('manga-reader').classList.add('hidden'); };
+        byId('readerPrevBtn').onclick = function () { if (currentChapterIdx > 0) openMangaReaderChapter(currentChapterIdx - 1); };
+        byId('readerNextBtn').onclick = function () { if (currentChapterIdx + 1 < currentMangaChapters.length) openMangaReaderChapter(currentChapterIdx + 1); };
+        byId('readerChapterSelect').onchange = function (ev) { openMangaReaderChapter(parseInt(ev.target.value, 10)); };
+
+        /* Профиль, снег, Telegram, 18+ */
+        byId('openProfileBtn').onclick = function () { renderProfileModal(); switchProfileTab('main'); byId('profileModal').classList.remove('hidden'); };
+        byId('closeProfileBtn').onclick = function () { byId('profileModal').classList.add('hidden'); };
+        byId('saveProfileBtn').onclick = function () {
+          var acc = loadAccount();
+          acc.nick = (byId('profileNickInput').value || '').trim() || 'Зритель Валидрии';
+          saveAccount(acc);
+          renderProfileModal();
+          showToast('Профиль сохранён ✨');
+        };
+        byId('genTgCardBtn').onclick = generateTelegramCard;
+        byId('exportBackupBtn').onclick = function () {
+          var payload = {
+            progress: loadProgressDb(),
+            lists: loadUserLists(),
+            account: loadAccount(),
+            gamify: loadGamifyState(),
+            emotions: loadEmotionsDb(),
+            comments: loadCommentsDb()
+          };
+          var key = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+          byId('backupKeyInput').value = key;
+          copyTextReliable(key);
+          showToast('Резервный ключ скопирован 🔑');
+        };
+        byId('importBackupBtn').onclick = function () {
+          try {
+            var raw = (byId('backupKeyInput').value || '').trim();
+            var parsed = JSON.parse(decodeURIComponent(escape(atob(raw))));
+            if (parsed.progress) saveProgressDb(parsed.progress);
+            if (parsed.lists) saveUserLists(parsed.lists);
+            if (parsed.account) saveAccount(parsed.account);
+            if (parsed.gamify) saveGamifyState(parsed.gamify);
+            if (parsed.emotions) saveEmotionsDb(parsed.emotions);
+            if (parsed.comments) saveCommentsDb(parsed.comments);
+            renderProfileModal();
+            renderContinueWatching();
+            showToast('Прогресс, билетики и покупки восстановлены ✨');
+          } catch (e) {
+            showToast('Некорректный резервный ключ');
+          }
+        };
+
+        byId('snowToggleBtn').onclick = function () {
+          snowEnabled = !snowEnabled;
+          try { localStorage.setItem('validria_snow', snowEnabled ? 'on' : 'off'); } catch (e) {}
+          showToast(snowEnabled ? 'Эффект атмосферы включён ✨' : 'Эффект атмосферы выключен');
+        };
+
+        byId('tgHeaderBtn').onclick = function () { byId('tgModal').classList.remove('hidden'); };
+        byId('tgCloseBtn').onclick = function () {
+          byId('tgModal').classList.add('hidden');
+          try { sessionStorage.setItem(TG_SESSION_KEY, '1'); } catch (e) {}
+        };
+        byId('tgSubscribeBtn').onclick = function () {
+          byId('tgModal').classList.add('hidden');
+          try { sessionStorage.setItem(TG_SESSION_KEY, '1'); } catch (e) {}
+        };
+
+        byId('ageConfirmBtn').onclick = function () {
+          try { localStorage.setItem('validria_age_ok', '1'); } catch (e) {}
+          byId('ageModal').classList.add('hidden');
+        };
+        byId('ageUnder18Btn').onclick = function () {
+          window.location.href = 'https://google.com';
+        };
+      }
+
+      /* === ЗАПУСК ПРИЛОЖЕНИЯ === */
+      async function bootstrap() {
+        initEvents();
+        checkDailyLoginReward();
+        startCinemaTimeRewardTicker();
+        initSnowfall();
+        startOnlineCounterTicker();
+        initPulseFeed();
+        renderContinueWatching();
+
+        if (localStorage.getItem('validria_age_ok') !== '1') {
+          byId('ageModal').classList.remove('hidden');
+        }
+        if (sessionStorage.getItem(TG_SESSION_KEY) !== '1') {
+          setTimeout(function () {
+            if (byId('ageModal').classList.contains('hidden')) {
+              byId('tgModal').classList.remove('hidden');
+            }
+          }, 1500);
+        }
+
+        await Promise.all([
+          loadGenresReference(),
+          loadAnimeCatalog(true),
+          loadWeeklySchedule()
+        ]);
+
+        var params = new URLSearchParams(window.location.search);
+        var watchId = params.get('watch');
+        var roomCode = params.get('room');
+        if (watchId) {
+          openWatchPage(watchId, false, roomCode || '');
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootstrap);
+      } else {
+        bootstrap();
+      }
+    })();
+  </script>
+</body>
+</html>
