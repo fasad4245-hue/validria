@@ -330,6 +330,22 @@
       pointer-events: none;
       z-index: 40;
     }
+    .search-dropdown {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      z-index: 9999;
+      background: rgba(24, 24, 29, 0.98);
+      border: 1px solid rgba(245, 163, 199, 0.25);
+      border-radius: 16px;
+      max-height: 420px;
+      overflow-y: auto;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      animation: fadeUp 0.2s ease both;
+    }
   </style>
 </head>
 <body class="text-zinc-100 antialiased selection:bg-[#F5A3C7] selection:text-[#0E0E11]">
@@ -377,9 +393,10 @@
 
       <!-- Поиск + Умный подборщик -->
       <div class="flex items-center gap-2 flex-1 max-w-md min-w-[200px]">
-        <div class="relative flex-1">
-          <input id="globalSearchInput" type="search" placeholder="Поиск аниме (Наруто, Блич, Гуль)..." class="w-full bg-[#18181D] border border-white/10 focus:border-[#F5A3C7] rounded-full pl-4 pr-9 py-2 text-xs text-white placeholder-zinc-500 outline-none transition-all">
+        <div id="searchBoxContainer" class="relative flex-1">
+          <input id="globalSearchInput" type="search" autocomplete="off" placeholder="Поиск аниме (Наруто, Блич, Гуль)..." class="w-full bg-[#18181D] border border-white/10 focus:border-[#F5A3C7] rounded-full pl-4 pr-9 py-2 text-xs text-white placeholder-zinc-500 outline-none transition-all">
           <span class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 text-xs pointer-events-none">🔍</span>
+          <div id="searchDropdown" class="hidden search-dropdown mt-2 p-2 space-y-1"></div>
         </div>
         <button type="button" id="openPickerBtn" class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-gradient-to-r from-[#F5A3C7] to-[#DF7DAE] text-[#0E0E11] text-xs font-extrabold whitespace-nowrap shadow-[0_0_18px_rgba(245,163,199,0.35)] hover:brightness-110 transition-all">
           🎲 Подобрать на вечер
@@ -2166,14 +2183,18 @@
       }
 
       function showSearchLoader(queryText) {
-        var sec = byId('searchResultsSection');
-        var loader = byId('searchLoader');
-        var heading = byId('searchResultsHeading');
-        var cnt = byId('searchResultsCount');
-        if (sec) sec.classList.remove('hidden');
-        if (loader) loader.classList.remove('hidden');
-        if (heading) heading.textContent = 'РЕЗУЛЬТАТЫ ПОИСКА: «' + queryText + '»';
-        if (cnt) cnt.classList.add('hidden');
+        var dd = byId('searchDropdown');
+        if (!dd) return;
+        dd.innerHTML = '<div class="py-5 px-3 flex items-center justify-center gap-2.5 text-xs font-semibold text-[#F5A3C7]">' +
+          '<span class="w-4 h-4 rounded-full border-2 border-[#F5A3C7] border-t-transparent animate-spin inline-block"></span>' +
+          '<span>Ищем аниме «' + safeText(queryText) + '»...</span>' +
+        '</div>';
+        dd.classList.remove('hidden');
+      }
+
+      function hideSearchDropdown() {
+        var dd = byId('searchDropdown');
+        if (dd) dd.classList.add('hidden');
       }
 
       function hideSearchLoader() {
@@ -2185,6 +2206,7 @@
         searchRequestSeq += 1;
         activeSearchQuery = '';
         hideSearchLoader();
+        hideSearchDropdown();
         var sec = byId('searchResultsSection');
         var grid = byId('searchResultsGrid');
         var inp = byId('globalSearchInput');
@@ -2192,6 +2214,33 @@
         if (grid) grid.innerHTML = '';
         if (inp) inp.value = '';
         renderCatalogCapsules();
+      }
+
+      function createSearchDropdownRowHTML(anime) {
+        if (!anime) return '';
+        var titleMain = (anime.name && anime.name.main) ? anime.name.main : 'Аниме';
+        var titleSub = (anime.name && anime.name.english && anime.name.english.toLowerCase() !== titleMain.toLowerCase())
+          ? anime.name.english
+          : ((anime.name && anime.name.original && anime.name.original.toLowerCase() !== titleMain.toLowerCase()) ? anime.name.original : '');
+        var poster = safeText(getAnimePoster(anime));
+        var year = anime.year ? String(anime.year) : '';
+        var epInfo = anime.episodes_label || (anime.episodes_total ? (anime.episodes_total + ' эп.') : (anime.is_ongoing ? 'Онгоинг' : ''));
+        var metaLine = [year, epInfo].filter(Boolean).join(' • ');
+        var isVibix = anime.source === 'vibix';
+        var badgeHtml = isVibix
+          ? '<span class="px-2 py-0.5 rounded-full bg-fuchsia-500/20 border border-fuchsia-400/45 text-[10px] font-extrabold text-fuchsia-300 whitespace-nowrap">Vibix • Классика</span>'
+          : '<span class="px-2 py-0.5 rounded-full bg-[#F5A3C7]/18 border border-[#F5A3C7]/45 text-[10px] font-extrabold text-[#F5A3C7] whitespace-nowrap">AniLiberty</span>';
+        return '<button type="button" data-dropdown-anime-id="' + safeText(anime.id) + '" class="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-white/10 transition-colors text-left group">' +
+          '<img src="' + poster + '" alt="' + safeText(titleMain) + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.src=\'https://placehold.co/88x124/18181D/F5A3C7?text=V\'" class="w-[44px] h-[62px] object-cover rounded-lg flex-shrink-0 border border-white/10 bg-[#121216]">' +
+          '<div class="flex-1 min-w-0 space-y-1">' +
+            '<div class="text-xs font-bold text-white group-hover:text-[#F5A3C7] transition-colors truncate">' + safeText(titleMain) + '</div>' +
+            (titleSub ? '<div class="text-[11px] text-zinc-400 truncate">' + safeText(titleSub) + '</div>' : '') +
+            '<div class="flex flex-wrap items-center gap-2 pt-0.5">' +
+              badgeHtml +
+              (metaLine ? '<span class="text-[11px] text-zinc-400">' + safeText(metaLine) + '</span>' : '') +
+            '</div>' +
+          '</div>' +
+        '</button>';
       }
 
       function convertJikanToAnimeCard(item) {
@@ -2206,7 +2255,7 @@
         return {
           id: 'jikan_anime_' + item.mal_id,
           source: 'vibix',
-          badge_custom: 'Vibix / Классика',
+          badge_custom: 'Vibix • Классика',
           vibix_kp_id: kpId || '',
           name: { main: mainTitle, english: mainTitle, original: origTitle },
           year: yearVal,
@@ -2221,26 +2270,23 @@
       async function searchGlobalAnime(query) {
         var q = String(query || '').trim();
         activeSearchQuery = q;
-        if (!q) {
-          closeSearchResults();
+        if (q.length < 2) {
+          searchRequestSeq += 1;
+          hideSearchDropdown();
           return;
         }
 
         var mySeq = ++searchRequestSeq;
-        if (byId('home-page') && byId('home-page').classList.contains('hidden')) {
-          showSection('home-page');
-        }
+        var dd = byId('searchDropdown');
         showSearchLoader(q);
-        var grid = byId('searchResultsGrid');
-        var cnt = byId('searchResultsCount');
-        if (grid) grid.innerHTML = '';
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        renderCatalogCapsules();
+
+        var results = [];
+        var hadFatalError = false;
 
         try {
-          var libriaUrl = API_BASE + '/anime/catalog/releases?f[search]=' + encodeURIComponent(q) + '&limit=16';
+          var libriaUrl = API_BASE + '/anime/catalog/releases?f[search]=' + encodeURIComponent(q) + '&limit=8';
           var jikanQuery = mapQueryForJikan(q);
-          var jikanUrl = 'https://api.jikan.moe/v4/anime?q=' + encodeURIComponent(jikanQuery) + '&limit=12';
+          var jikanUrl = 'https://api.jikan.moe/v4/anime?q=' + encodeURIComponent(jikanQuery) + '&limit=8';
 
           var settled = await Promise.allSettled([
             fetchWithTimeout(libriaUrl, 3500).then(function (r) { return r.ok ? r.json() : null; }),
@@ -2249,7 +2295,6 @@
 
           if (mySeq !== searchRequestSeq) return;
 
-          var results = [];
           var seenTitles = {};
 
           if (settled[0].status === 'fulfilled' && settled[0].value) {
@@ -2282,35 +2327,28 @@
             var vCard = {
               id: 'vibix_kp_' + exactKp,
               source: 'vibix',
-              badge_custom: 'Vibix / Классика',
+              badge_custom: 'Vibix • Классика',
               vibix_kp_id: exactKp,
               name: { main: q, english: jikanQuery || q },
               description: 'Смотрите в Плеере 2 (Vibix) со всеми студиями озвучки и русскими субтитрами.',
               poster_custom: 'https://placehold.co/320x460/18181D/F5A3C7?text=' + encodeURIComponent(q),
-              episodes_label: 'Все серии (Vibix)'
+              episodes_label: 'Все серии'
             };
             releaseMap[vCard.id] = vCard;
             results.push(vCard);
           }
-
-          if (grid) {
-            if (!results.length) {
-              grid.innerHTML = '<div class="col-span-full text-sm text-zinc-400 py-6 text-center">По запросу «' + safeText(q) + '» ничего не найдено. Попробуйте уточнить название ✨</div>';
-            } else {
-              grid.innerHTML = results.map(createCardHTML).join('');
-            }
-          }
-          if (cnt) {
-            cnt.textContent = 'Найдено: ' + results.length;
-            cnt.classList.remove('hidden');
-          }
         } catch (e) {
-          if (mySeq === searchRequestSeq && grid) {
-            grid.innerHTML = '<div class="col-span-full text-sm text-zinc-400 py-6 text-center">Сервер поиска временно не ответил. Попробуйте ещё раз.</div>';
-          }
+          hadFatalError = true;
         } finally {
-          if (mySeq === searchRequestSeq) {
-            hideSearchLoader();
+          if (mySeq === searchRequestSeq && dd) {
+            if (hadFatalError && !results.length) {
+              dd.innerHTML = '<div class="py-5 px-3 text-center text-xs text-zinc-400">Не удалось связаться с серверами поиска. Попробуйте ещё раз ✨</div>';
+            } else if (!results.length) {
+              dd.innerHTML = '<div class="py-5 px-3 text-center text-xs text-zinc-400">По запросу «' + safeText(q) + '» ничего не найдено</div>';
+            } else {
+              dd.innerHTML = results.map(createSearchDropdownRowHTML).join('');
+            }
+            dd.classList.remove('hidden');
           }
         }
       }
@@ -3488,6 +3526,19 @@
       /* === ОБРАБОТЧИКИ СОБЫТИЙ === */
       function initEvents() {
         document.addEventListener('click', function (ev) {
+          var ddItem = ev.target.closest ? ev.target.closest('[data-dropdown-anime-id]') : null;
+          if (ddItem) {
+            var targetAnimeId = ddItem.getAttribute('data-dropdown-anime-id');
+            hideSearchDropdown();
+            if (targetAnimeId) openWatchPage(targetAnimeId, true);
+            return;
+          }
+
+          var inSearchBox = ev.target.closest ? ev.target.closest('#searchBoxContainer') : null;
+          if (!inSearchBox) {
+            hideSearchDropdown();
+          }
+
           var quickPlanBtn = ev.target.closest ? ev.target.closest('[data-quick-plan]') : null;
           if (quickPlanBtn) {
             ev.stopPropagation();
@@ -3719,20 +3770,41 @@
         var searchTimer = null;
         var searchInputEl = byId('globalSearchInput');
         searchInputEl.addEventListener('input', function (ev) {
-          var q = ev.target.value || '';
+          var q = (ev.target.value || '').trim();
           if (searchTimer) clearTimeout(searchTimer);
+          if (activeMode !== 'manga' && q.length < 2) {
+            hideSearchDropdown();
+            return;
+          }
           searchTimer = setTimeout(function () {
-            if (activeMode === 'manga') loadMangaCatalog(q.trim());
+            if (activeMode === 'manga') loadMangaCatalog(q);
             else searchGlobalAnime(q);
-          }, 450);
+          }, 350);
+        });
+        searchInputEl.addEventListener('focus', function () {
+          var q = (searchInputEl.value || '').trim();
+          var dd = byId('searchDropdown');
+          if (activeMode !== 'manga' && q.length >= 2 && dd && dd.innerHTML.trim()) {
+            dd.classList.remove('hidden');
+          }
         });
         searchInputEl.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Escape') {
+            hideSearchDropdown();
+            searchInputEl.blur();
+            return;
+          }
           if (ev.key === 'Enter') {
             ev.preventDefault();
             if (searchTimer) clearTimeout(searchTimer);
             var q = (searchInputEl.value || '').trim();
             if (activeMode === 'manga') loadMangaCatalog(q);
-            else searchGlobalAnime(q);
+            else if (q.length >= 2) searchGlobalAnime(q);
+          }
+        });
+        document.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Escape') {
+            hideSearchDropdown();
           }
         });
         byId('closeSearchResultsBtn').onclick = closeSearchResults;
